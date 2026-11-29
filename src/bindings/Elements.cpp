@@ -220,16 +220,19 @@ static int elementSetMouseAxis(lua_State* state) {
     const auto element = checkElement(state, 1);
     const auto cb      = callback(state, 2, true);
     if (!cb) {
-        element->setMouseAxis({});
+        element->setMouseAxis2({});
         return 0;
     }
 
-    element->setMouseAxis([cb](Input::eAxisAxis axis, float amount) {
+    // value120 and source come last, so callbacks taking (axis, amount) keep working
+    element->setMouseAxis2([cb](const Input::SAxisEvent& e) {
         if (!cb->beginCall())
             return;
-        lua_pushinteger(cb->state(), axis);
-        lua_pushnumber(cb->state(), amount);
-        cb->finishCall(2);
+        lua_pushinteger(cb->state(), e.axis);
+        lua_pushnumber(cb->state(), e.delta);
+        lua_pushinteger(cb->state(), e.value120);
+        lua_pushinteger(cb->state(), e.source);
+        cb->finishCall(4);
     });
     return 0;
 }
