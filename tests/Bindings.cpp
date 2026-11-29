@@ -48,8 +48,10 @@ class CTestBackend : public IBackend {
         return std::unexpected(LOCK_ERROR_PLATFORM_UNINITIALIZED);
     }
     uint32_t currentModifiers() override {
-        return 0;
+        return m_modifiers;
     }
+
+    uint32_t m_modifiers = 0;
 
   private:
     int& m_destroyed;
@@ -425,6 +427,23 @@ static void ownedBackendRemainsOwned() {
     check(destroyed == 1, "standalone backend GC still destroys its backend");
 }
 
+static void backendModifiers() {
+    int        destroyed = 0;
+    const auto backend   = makeShared<CTestBackend>(destroyed);
+    backend->m_modifiers = Input::HT_MODIFIER_CTRL | Input::HT_MODIFIER_SHIFT;
+
+    CLuaState lua;
+    lua.openLibs();
+    registerAllBindings(lua.state());
+    const auto ctx     = context(lua.state());
+    ctx->backendMode   = eBackendMode::OWNED;
+    ctx->backendActive = true;
+    pushObject(lua.state(), SBackend{.backend = backend, .context = ctx}, MT_BACKEND);
+    lua_setglobal(lua.state(), "backend");
+
+    run(lua.state(), "assert(backend:currentModifiers() == hyprtoolkit.HT_MODIFIER_CTRL_SHIFT)");
+}
+
 static void elementExchange() {
     CLuaState lua;
     lua.openLibs();
@@ -485,6 +504,7 @@ int main() {
         reservedHostBackend();
         expiredHostBackend();
         ownedBackendRemainsOwned();
+        backendModifiers();
         elementExchange();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

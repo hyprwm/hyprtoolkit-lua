@@ -282,6 +282,12 @@ static int backendAcquireSessionLock(lua_State* state) {
     return 1;
 }
 
+static int backendCurrentModifiers(lua_State* state) {
+    expectArguments(state, 1, 1);
+    lua_pushinteger(state, sc<lua_Integer>(backendObject(state)->currentModifiers()));
+    return 1;
+}
+
 static int backendOnOutputAdded(lua_State* state) {
     expectArguments(state, 2, 2);
     const auto backend = backendObject(state);
@@ -617,6 +623,7 @@ static constexpr luaL_Reg BACKEND_METHODS[] = {
     {"getOutputs", protect<backendGetOutputs>},
     {"acquireSessionLock", protect<backendAcquireSessionLock>},
     {"aquireSessionLock", protect<backendAcquireSessionLock>},
+    {"currentModifiers", protect<backendCurrentModifiers>},
     {"onOutputAdded", protect<backendOnOutputAdded>},
     {nullptr, nullptr},
 };
