@@ -47,6 +47,9 @@ class CTestBackend : public IBackend {
     std::expected<SP<ISessionLockState>, eSessionLockError> aquireSessionLock() override {
         return std::unexpected(LOCK_ERROR_PLATFORM_UNINITIALIZED);
     }
+    uint32_t currentModifiers() override {
+        return 0;
+    }
 
   private:
     int& m_destroyed;
