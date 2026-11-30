@@ -457,6 +457,23 @@ static void inputEvents() {
     run(lua.state(), "assert(touch.id == 2 and touch.pos.x == 3 and touch.pos.y == 4 and touch.time_ms == 5)");
 }
 
+static void cornerRadiiParsing() {
+    CLuaState  lua;
+
+    const auto parse = [&lua](const char* code) {
+        run(lua.state(), code);
+        const auto result = cornerRadii(lua.state(), -1);
+        check(lua_gettop(lua.state()) == 1, "corner radii preserve the stack");
+        lua_pop(lua.state(), 1);
+        return result;
+    };
+
+    check(parse("return 4") == SCornerRadii{4, 4, 4, 4}, "integer sets every corner");
+    check(parse("return { top_left = 1, top_right = 2, bottom_right = 3, bottom_left = 4 }") == SCornerRadii{1, 2, 3, 4}, "named fields set their corner");
+    check(parse("return { bottom_right = 3 }") == SCornerRadii{.bottomRight = 3}, "missing corners are square");
+    check(parse("return {}") == SCornerRadii{}, "empty table is square");
+}
+
 static void elementExchange() {
     CLuaState lua;
     lua.openLibs();
@@ -519,6 +536,7 @@ int main() {
         ownedBackendRemainsOwned();
         backendModifiers();
         inputEvents();
+        cornerRadiiParsing();
         elementExchange();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

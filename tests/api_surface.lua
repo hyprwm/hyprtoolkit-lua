@@ -154,6 +154,24 @@ assert(not pcall(function()
     ht.TextBuilder.begin():rounding(2)
 end))
 
+for _, builder in ipairs({"RectangleBuilder", "ImageBuilder"}) do
+    assert(ht[builder].begin():rounding({top_left = 1, top_right = 2, bottom_right = 3, bottom_left = 4}):rounding({top_left = 8}))
+
+    for _, case in ipairs({
+        {{topLeft = 8}, "unknown corner radii field 'topLeft'"},
+        {{8, 8, 0, 0}, "corner radii must use named fields"},
+        {{top_left = 1.5}, "field 'top_left' must be an integer"},
+        {{top_left = "8"}, "field 'top_left' must be an integer"},
+        {{top_left = math.maxinteger}, "field 'top_left' is outside the integer range"},
+        {"8", "must be an integer"},
+    }) do
+        local ok, err = pcall(function()
+            ht[builder].begin():rounding(case[1])
+        end)
+        assert(not ok and err:find(case[2], 1, true), err)
+    end
+end
+
 local spring = ht.spring_animation({value_epsilon = 0.25, velocity_epsilon = 0.5})
 assert(spring.value_epsilon == 0.25 and spring.velocity_epsilon == 0.5)
 

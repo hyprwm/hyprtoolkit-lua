@@ -170,6 +170,7 @@ namespace Hyprtoolkit::Lua {
     CHyprColor                             color(lua_State* state, int index);
     CGradientValueData                     gradient(lua_State* state, int index);
     SAnimation                             animation(lua_State* state, int index);
+    SCornerRadii                           cornerRadii(lua_State* state, int index);
     std::vector<std::string>               stringArray(lua_State* state, int index);
     std::vector<Hyprutils::Math::Vector2D> vectorArray(lua_State* state, int index);
 

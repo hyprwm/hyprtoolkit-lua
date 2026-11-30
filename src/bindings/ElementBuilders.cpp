@@ -231,7 +231,7 @@ static int setBorderGradient(lua_State* state) {
 }
 
 static int setRounding(lua_State* state) {
-    return applyTo<CRectangleBuilder, CImageBuilder>(state, "rounding", [&](auto& builder) { builder->rounding(intNumber(state, 2)); });
+    return applyTo<CRectangleBuilder, CImageBuilder>(state, "rounding", [&](auto& builder) { builder->rounding(cornerRadii(state, 2)); });
 }
 
 static int setBorderThickness(lua_State* state) {

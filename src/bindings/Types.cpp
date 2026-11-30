@@ -3,20 +3,32 @@
 #include <hyprtoolkit/core/Input.hpp>
 #include <hyprtoolkit/core/LogTypes.hpp>
 #include <hyprtoolkit/element/Element.hpp>
+#include <hyprtoolkit/types/CornerRadii.hpp>
 #include <hyprtoolkit/types/FontTypes.hpp>
 #include <hyprtoolkit/types/ImageTypes.hpp>
 #include <hyprtoolkit/types/PointerShape.hpp>
 #include <hyprtoolkit/types/SizeType.hpp>
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <string_view>
+#include <utility>
 
 using namespace Hyprtoolkit;
 using namespace Hyprtoolkit::Lua;
 using namespace Hyprutils::Memory;
+
+static constexpr std::array CORNER_FIELDS = {
+    std::pair{std::string_view{"top_left"}, &SCornerRadii::topLeft},
+    std::pair{std::string_view{"top_right"}, &SCornerRadii::topRight},
+    std::pair{std::string_view{"bottom_right"}, &SCornerRadii::bottomRight},
+    std::pair{std::string_view{"bottom_left"}, &SCornerRadii::bottomLeft},
+};
 
 static double tableNumber(lua_State* state, int table, const char* field, int arrayIndex = 0) {
     table = lua_absindex(state, table);
@@ -192,6 +204,39 @@ SAnimation Hyprtoolkit::Lua::animation(lua_State* state, int index) {
         };
 
     fail("animation field 'type' must be 'none', 'bezier', or 'spring'");
+}
+
+SCornerRadii Hyprtoolkit::Lua::cornerRadii(lua_State* state, int index) {
+    if (!lua_istable(state, index)) {
+        const int radius = intNumber(state, index);
+        return {radius, radius, radius, radius};
+    }
+
+    index = lua_absindex(state, index);
+    SCornerRadii result;
+
+    lua_pushnil(state);
+    while (lua_next(state, index)) {
+        if (lua_type(state, -2) != LUA_TSTRING)
+            fail("corner radii must use named fields");
+
+        const auto name  = string(state, -2);
+        const auto field = std::ranges::find_if(CORNER_FIELDS, [&name](const auto& entry) { return entry.first == name; });
+        if (field == CORNER_FIELDS.end())
+            fail("unknown corner radii field '" + name + "'");
+
+        if (!lua_isinteger(state, -1))
+            fail("field '" + name + "' must be an integer");
+
+        const auto value = lua_tointeger(state, -1);
+        if (value < std::numeric_limits<int>::min() || value > std::numeric_limits<int>::max())
+            fail("field '" + name + "' is outside the integer range");
+
+        result.*(field->second) = sc<int>(value);
+        lua_pop(state, 1);
+    }
+
+    return result;
 }
 
 std::vector<std::string> Hyprtoolkit::Lua::stringArray(lua_State* state, int index) {
