@@ -1,4 +1,4 @@
-# hyprtoolkit-lua
+## hyprtoolkit-lua
 
 Lua 5.5 bindings for [Hyprtoolkit](https://github.com/hyprwm/hyprtoolkit). The
 bindings use the Lua C API directly and can be used either as a native Lua
@@ -12,8 +12,12 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Hyprtoolkit 0.7.0, Lua 5.5, libdrm, CMake, and pkg-config are required. The
-Hyprtoolkit changes through `46e0e11` are currently required.
+Deps:
+- hyprtoolkit
+- Lua 5.5
+- libdrm
+- CMake
+- pkg-config
 
 The build produces:
 
