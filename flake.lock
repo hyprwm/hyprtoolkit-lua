@@ -106,11 +106,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795989543,
-        "narHash": "sha256-lnOu4MY/Wuu/KeGZ8fixJPBYVmxhBWPrCCHNL8GZadA=",
+        "lastModified": 1796048352,
+        "narHash": "sha256-8Z0FrSOcOVx+IrdzfF0urQrXUM6EiKdRY2SZ9I9TgPs=",
         "owner": "hyprwm",
         "repo": "hyprtoolkit",
-        "rev": "11cc95ec171bc1713373f20a8122c782e0e7ab5e",
+        "rev": "46e0e1189cd58ab89627cd5ce64fdc799382d5cc",
         "type": "github"
       },
       "original": {
