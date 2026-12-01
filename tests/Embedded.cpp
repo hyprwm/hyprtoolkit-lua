@@ -283,6 +283,14 @@ static void embeddedTrees() {
     run(*second, "assert(clicks == 2)");
     check(errors.empty(), "stale callbacks do not enter the replacement state");
 
+    run(*first, R"(
+        local ht = require("hyprtoolkit")
+        for _, method in ipairs({"animate_color", "animate_border_color", "animate_opacity", "animate_geometry"}) do
+            content[method](content, ht.Animation.fast)
+            content[method](content, ht.no_animation())
+        end
+    )");
+
     run(*first, "content:rebuild():color(function() return false end):commence()");
     firstFramebuffer.render(firstSurface);
     check(std::ranges::any_of(errors, [](const auto& error) { return error.contains("color callback"); }), "color conversion errors reach the host");

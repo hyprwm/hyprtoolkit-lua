@@ -23,7 +23,9 @@ using namespace Hyprtoolkit;
 using namespace Hyprtoolkit::Lua;
 using namespace Hyprutils::Memory;
 
-static constexpr std::array CORNER_FIELDS = {
+static constexpr const char* ANIMATION_PRESET_MT = "hyprtoolkit.AnimationPreset";
+
+static constexpr std::array  CORNER_FIELDS = {
     std::pair{std::string_view{"top_left"}, &SCornerRadii::topLeft},
     std::pair{std::string_view{"top_right"}, &SCornerRadii::topRight},
     std::pair{std::string_view{"bottom_right"}, &SCornerRadii::bottomRight},
@@ -167,11 +169,25 @@ CGradientValueData Hyprtoolkit::Lua::gradient(lua_State* state, int index) {
     return result;
 }
 
+// presets are empty proxies, their values live in __index
+static void unwrapAnimationPreset(lua_State* state, int index) {
+    if (luaL_getmetafield(state, index, "__metatable") == LUA_TNIL)
+        return;
+
+    const bool IS_PRESET = lua_type(state, -1) == LUA_TSTRING && std::string_view{lua_tostring(state, -1)} == ANIMATION_PRESET_MT;
+    lua_pop(state, 1);
+
+    if (IS_PRESET && luaL_getmetafield(state, index, "__index") != LUA_TNIL)
+        lua_replace(state, index);
+}
+
 SAnimation Hyprtoolkit::Lua::animation(lua_State* state, int index) {
     if (!lua_istable(state, index))
         fail("argument " + std::to_string(index) + " must be an animation table");
 
-    index           = lua_absindex(state, index);
+    index = lua_absindex(state, index);
+    unwrapAnimationPreset(state, index);
+
     const auto type = tableString(state, index, "type");
     if (type == "none")
         return SNoAnimation{};
@@ -538,6 +554,8 @@ static int createSpringAnimation(lua_State* state) {
     const int        count = lua_gettop(state);
     SSpringAnimation value;
     if (count == 1 && lua_istable(state, 1)) {
+        unwrapAnimationPreset(state, 1);
+
         value.stiffness       = tableFloat(optionalTableNumber(state, 1, "stiffness", value.stiffness, 1), "stiffness");
         value.damping         = tableFloat(optionalTableNumber(state, 1, "damping", value.damping, 2), "damping");
         value.mass            = tableFloat(optionalTableNumber(state, 1, "mass", value.mass, 3), "mass");
@@ -570,7 +588,7 @@ static void makeAnimationImmutable(lua_State* state) {
     lua_setfield(state, -2, "__index");
     lua_pushcfunction(state, protect<immutableAnimation>);
     lua_setfield(state, -2, "__newindex");
-    lua_pushliteral(state, "hyprtoolkit.AnimationPreset");
+    lua_pushstring(state, ANIMATION_PRESET_MT);
     lua_setfield(state, -2, "__metatable");
     lua_setmetatable(state, -2);
     lua_remove(state, values);

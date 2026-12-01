@@ -52,6 +52,15 @@ assert(not pcall(function()
     ht.Animation.slow.stiffness = 0
 end))
 
+for _, name in ipairs({"slow", "medium", "fast", "snappy", "bouncy"}) do
+    local preset = ht.Animation[name]
+    local copy = ht.spring_animation(preset)
+
+    for _, field in ipairs({"stiffness", "damping", "mass", "value_epsilon", "velocity_epsilon"}) do
+        assert(copy[field] == preset[field], name .. "." .. field)
+    end
+end
+
 local builders = {
     "TextBuilder",
     "RectangleBuilder",
