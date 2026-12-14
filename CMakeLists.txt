@@ -61,11 +61,19 @@ target_link_libraries(
 set_target_properties(
   hyprtoolkit-lua PROPERTIES VERSION ${HYPRTOOLKIT_LUA_VERSION} SOVERSION 0)
 
+# Bind our own calls to our own functions. Otherwise a host exporting a symbol
+# with the same name would interpose it.
+target_link_options(hyprtoolkit-lua PRIVATE -Wl,-Bsymbolic-functions)
+
 add_library(hyprtoolkit-lua-module MODULE src/LuaModule.cpp)
 target_link_libraries(hyprtoolkit-lua-module PRIVATE hyprtoolkit-lua)
 set_target_properties(
   hyprtoolkit-lua-module
   PROPERTIES OUTPUT_NAME hyprtoolkit PREFIX "" CXX_VISIBILITY_PRESET hidden)
+
+# Bind our own calls to our own functions. Otherwise a host exporting a symbol
+# with the same name would interpose it.
+target_link_options(hyprtoolkit-lua-module PRIVATE -Wl,-Bsymbolic-functions)
 
 add_executable(hyprtoolkit-lua-runner runner/main.cpp)
 target_link_libraries(hyprtoolkit-lua-runner PRIVATE hyprtoolkit-lua)
