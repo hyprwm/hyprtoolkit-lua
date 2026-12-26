@@ -113,6 +113,12 @@ static int elementAddChild(lua_State* state) {
     return 0;
 }
 
+static int elementInsertChild(lua_State* state) {
+    expectArguments(state, 3, 3);
+    checkElement(state, 1)->insertChild(checkElement(state, 2), luaIndex(state, 3));
+    return 0;
+}
+
 static int elementRemoveChild(lua_State* state) {
     expectArguments(state, 2, 2);
     checkElement(state, 1)->removeChild(checkElement(state, 2));
@@ -547,6 +553,7 @@ static constexpr luaL_Reg ELEMENT_METHODS[] = {
     {"set_position_flag", protect<elementSetPositionFlag>},
     {"set_absolute_position", protect<elementSetAbsolutePosition>},
     {"add_child", protect<elementAddChild>},
+    {"insert_child", protect<elementInsertChild>},
     {"remove_child", protect<elementRemoveChild>},
     {"clear_children", protect<elementClearChildren>},
     {"set_margin", protect<elementSetMargin>},

@@ -65,6 +65,12 @@ class CTestElement : public IElement {
     Hyprutils::Math::Vector2D size() override {
         return {4, 4};
     }
+    void insertChild(SP<IElement> child, size_t index) override {
+        m_insertedAt = index;
+        IElement::insertChild(child, index);
+    }
+
+    size_t m_insertedAt = 0;
 };
 
 static void check(bool condition, std::string_view message) {
@@ -518,6 +524,25 @@ static void elementExchange() {
     check(rejected && lua_gettop(lua.state()) == 1, "retired state rejects push without changing stack");
 }
 
+static void elementMethods() {
+    CLuaState lua;
+    lua.openLibs();
+    registerAllBindings(lua.state());
+    int        destroyed = 0;
+    const auto backend   = makeShared<CTestBackend>(destroyed);
+    check(attachBackend(lua.state(), backend).has_value(), "attach element host");
+
+    // the parent records what reaches it, real children have the internals adding one needs
+    const auto parent = makeShared<CTestElement>();
+    pushElement(lua.state(), parent);
+    lua_setglobal(lua.state(), "parent");
+    run(lua.state(), "child = hyprtoolkit.NullBuilder.begin():commence()");
+
+    run(lua.state(), "parent:insert_child(child, 3)");
+    check(parent->m_insertedAt == 2, "insert_child takes a 1-based index");
+    run(lua.state(), "assert(not pcall(function() parent:insert_child(child, 0) end))");
+}
+
 int main() {
     try {
         retirement();
@@ -538,6 +563,7 @@ int main() {
         inputEvents();
         cornerRadiiParsing();
         elementExchange();
+        elementMethods();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;
