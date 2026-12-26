@@ -193,6 +193,21 @@ static std::function<void(SP<Element>, bool)> boolElementCallback(lua_State* sta
 }
 
 template <typename Element>
+static std::function<void(SP<Element>, float)> floatElementCallback(lua_State* state, int index) {
+    const auto luaCallback = callback(state, index, true);
+    if (!luaCallback)
+        return {};
+
+    return [luaCallback](SP<Element> element, float value) {
+        if (!luaCallback->beginCall())
+            return;
+        pushElement(luaCallback->state(), element);
+        lua_pushnumber(luaCallback->state(), value);
+        luaCallback->finishCall(2);
+    };
+}
+
+template <typename Element>
 static std::function<void(SP<Element>, const std::string&)> stringElementCallback(lua_State* state, int index) {
     const auto luaCallback = callback(state, index, true);
     if (!luaCallback)
@@ -350,25 +365,19 @@ static int setOnChanged(lua_State* state) {
 
     if (const auto spinbox = std::get_if<SP<CSpinboxBuilder>>(&builder))
         (*spinbox)->onChanged(indexedElementCallback<CSpinboxElement>(state, 2));
-    else if (const auto slider = std::get_if<SP<CSliderBuilder>>(&builder)) {
-        const auto                                     luaCallback = callback(state, 2, true);
-        std::function<void(SP<CSliderElement>, float)> function;
-        if (luaCallback)
-            function = [luaCallback](SP<CSliderElement> element, float value) {
-                if (!luaCallback->beginCall())
-                    return;
-                pushElement(luaCallback->state(), element);
-                lua_pushnumber(luaCallback->state(), value);
-                luaCallback->finishCall(2);
-            };
-        (*slider)->onChanged(std::move(function));
-    } else if (const auto combobox = std::get_if<SP<CComboboxBuilder>>(&builder))
+    else if (const auto slider = std::get_if<SP<CSliderBuilder>>(&builder))
+        (*slider)->onChanged(floatElementCallback<CSliderElement>(state, 2));
+    else if (const auto combobox = std::get_if<SP<CComboboxBuilder>>(&builder))
         (*combobox)->onChanged(indexedElementCallback<CComboboxElement>(state, 2));
     else
         invalidMethod(builder, "on_changed");
 
     lua_pushvalue(state, 1);
     return 1;
+}
+
+static int setOnReleased(lua_State* state) {
+    return applyTo<CSliderBuilder>(state, "on_released", [&](auto& builder) { builder->onReleased(floatElementCallback<CSliderElement>(state, 2)); });
 }
 
 static int setFill(lua_State* state) {
@@ -567,6 +576,7 @@ static constexpr luaL_Reg BUILDER_METHODS[] = {
     {"items", protect<setItems>},
     {"current_item", protect<setCurrentItem>},
     {"on_changed", protect<setOnChanged>},
+    {"on_released", protect<setOnReleased>},
     {"fill", protect<setFill>},
     {"min", protect<setSliderMin>},
     {"max", protect<setSliderMax>},
