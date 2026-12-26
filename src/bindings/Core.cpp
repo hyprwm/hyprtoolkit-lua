@@ -170,6 +170,28 @@ static int backendAddTimer(lua_State* state) {
     return 1;
 }
 
+static int backendAddRepeatingTimer(lua_State* state) {
+    expectArguments(state, 3, 3);
+    auto&      handle   = backendHandle(state);
+    const auto interval = milliseconds(state, 2);
+    const auto pending  = std::make_shared<SPendingCallback>(SPendingCallback{.callback = callback(state, 3)});
+
+    // filled in once it exists, so the callback can hand Lua the timer it belongs to
+    const auto self  = std::make_shared<WP<CRepeatingTimer>>();
+    auto       timer = handle.backend->addRepeatingTimer(interval, [pending, self] {
+        const auto cb = pending->callback;
+        if (!cb || !cb->beginCall())
+            return;
+        pushObject(cb->state(), SRepeatingTimer{.timer = self->lock(), .pending = pending}, MT_REPEAT_TIMER);
+        cb->finishCall(1);
+    });
+    *self            = timer;
+
+    trackPending(handle, pending);
+    pushObject(state, SRepeatingTimer{.timer = std::move(timer), .pending = pending}, MT_REPEAT_TIMER);
+    return 1;
+}
+
 static int backendAddIdle(lua_State* state) {
     expectArguments(state, 2, 2);
     auto&      handle  = backendHandle(state);
@@ -336,6 +358,27 @@ static int timerUpdateTimeout(lua_State* state) {
 static int timerLeftMs(lua_State* state) {
     expectArguments(state, 1, 1);
     lua_pushnumber(state, timerObject(state, 1)->leftMs());
+    return 1;
+}
+
+static SRepeatingTimer& repeatingTimerHandle(lua_State* state, int index) {
+    auto& value = object<SRepeatingTimer>(state, index, MT_REPEAT_TIMER);
+    if (!value.timer)
+        fail("argument " + std::to_string(index) + " is an empty " + std::string{MT_REPEAT_TIMER});
+    return value;
+}
+
+static int repeatingTimerCancel(lua_State* state) {
+    expectArguments(state, 1, 1);
+    auto& handle = repeatingTimerHandle(state, 1);
+    handle.timer->cancel();
+    releasePending(handle.pending);
+    return 0;
+}
+
+static int repeatingTimerCancelled(lua_State* state) {
+    expectArguments(state, 1, 1);
+    lua_pushboolean(state, repeatingTimerHandle(state, 1).timer->cancelled());
     return 1;
 }
 
@@ -647,6 +690,7 @@ static constexpr luaL_Reg BACKEND_METHODS[] = {
     {"add_fd", protect<backendAddFd>},
     {"remove_fd", protect<backendRemoveFd>},
     {"add_timer", protect<backendAddTimer>},
+    {"add_repeating_timer", protect<backendAddRepeatingTimer>},
     {"add_idle", protect<backendAddIdle>},
     {"system_icons", protect<backendSystemIcons>},
     {"get_palette", protect<backendGetPalette>},
@@ -664,6 +708,12 @@ static constexpr luaL_Reg TIMER_METHODS[] = {
     {"can_force_update", protect<timerCanForceUpdate>},
     {"update_timeout", protect<timerUpdateTimeout>},
     {"left_ms", protect<timerLeftMs>},
+    {nullptr, nullptr},
+};
+
+static constexpr luaL_Reg REPEATING_TIMER_METHODS[] = {
+    {"cancel", protect<repeatingTimerCancel>},
+    {"cancelled", protect<repeatingTimerCancelled>},
     {nullptr, nullptr},
 };
 
@@ -737,6 +787,7 @@ static constexpr luaL_Reg PALETTE_CLASS[] = {
 void Hyprtoolkit::Lua::registerCore(lua_State* state, int module) {
     registerMetatable(state, MT_BACKEND, BACKEND_METHODS, protect<finalizeBackend>);
     registerMetatable(state, MT_TIMER, TIMER_METHODS, protect<destroyObject<STimer>>);
+    registerMetatable(state, MT_REPEAT_TIMER, REPEATING_TIMER_METHODS, protect<destroyObject<SRepeatingTimer>>);
     registerMetatable(state, MT_OUTPUT, OUTPUT_METHODS, protect<destroyObject<SP<IOutput>>>);
     registerMetatable(state, MT_ICON_FACTORY, ICON_FACTORY_METHODS, protect<destroyObject<SP<ISystemIconFactory>>>);
     registerMetatable(state, MT_ICON, ICON_METHODS, protect<destroyObject<SP<ISystemIconDescription>>>);

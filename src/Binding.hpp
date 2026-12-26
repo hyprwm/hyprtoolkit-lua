@@ -66,6 +66,7 @@ namespace Hyprtoolkit::Lua {
     inline constexpr std::string_view MT_BUILDER        = "hyprtoolkit.Builder";
     inline constexpr std::string_view MT_BACKEND        = "hyprtoolkit.Backend";
     inline constexpr std::string_view MT_TIMER          = "hyprtoolkit.Timer";
+    inline constexpr std::string_view MT_REPEAT_TIMER   = "hyprtoolkit.RepeatingTimer";
     inline constexpr std::string_view MT_WINDOW         = "hyprtoolkit.Window";
     inline constexpr std::string_view MT_WINDOW_BUILDER = "hyprtoolkit.WindowBuilder";
     inline constexpr std::string_view MT_OUTPUT         = "hyprtoolkit.Output";
@@ -129,6 +130,11 @@ namespace Hyprtoolkit::Lua {
 
     struct STimer {
         TimerPointer                      timer;
+        std::shared_ptr<SPendingCallback> pending;
+    };
+
+    struct SRepeatingTimer {
+        SP<CRepeatingTimer>               timer;
         std::shared_ptr<SPendingCallback> pending;
     };
 

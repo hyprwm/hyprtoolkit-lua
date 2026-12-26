@@ -477,6 +477,39 @@ static void backendModifiers() {
     run(lua.state(), "assert(backend:current_modifiers() == hyprtoolkit.HT_MODIFIER_CTRL_SHIFT)");
 }
 
+static void repeatingTimers() {
+    int        destroyed = 0;
+    const auto backend   = makeShared<CTestBackend>(destroyed);
+
+    CLuaState  lua;
+    lua.openLibs();
+    registerAllBindings(lua.state());
+    const auto ctx     = context(lua.state());
+    ctx->backendMode   = eBackendMode::OWNED;
+    ctx->backendActive = true;
+    pushObject(lua.state(), SBackend{.backend = backend, .context = ctx}, MT_BACKEND);
+    lua_setglobal(lua.state(), "backend");
+
+    run(lua.state(), R"(
+        weak = setmetatable({}, { __mode = "v" })
+        local captured = {}
+        weak[1] = captured
+        timer = backend:add_repeating_timer(10, function() return captured end)
+    )");
+    run(lua.state(), R"(
+        assert(not timer:cancelled())
+        collectgarbage("collect")
+        assert(weak[1], "a running timer keeps its callback")
+
+        timer:cancel()
+        assert(timer:cancelled())
+        collectgarbage("collect")
+        assert(weak[1] == nil, "cancelling releases the callback")
+
+        assert(not pcall(function() backend:add_repeating_timer(-1, function() end) end))
+    )");
+}
+
 static void inputEvents() {
     CLuaState lua;
     lua.openLibs();
@@ -671,6 +704,7 @@ int main() {
         expiredHostBackend();
         ownedBackendRemainsOwned();
         backendModifiers();
+        repeatingTimers();
         inputEvents();
         cornerRadiiParsing();
         boxConversion();
