@@ -219,16 +219,20 @@ static int elementSetMouseButton(lua_State* state) {
     const auto element = checkElement(state, 1);
     const auto cb      = callback(state, 2, true);
     if (!cb) {
-        element->setMouseButton({});
+        element->setMouseButton2({});
         return 0;
     }
 
-    element->setMouseButton([cb](Input::eMouseButton button, bool down) {
+    // local, mod_mask and click_count come last, so callbacks taking (button, down) keep working
+    element->setMouseButton2([cb](const Input::SMouseButtonEvent& e) {
         if (!cb->beginCall())
             return;
-        lua_pushinteger(cb->state(), button);
-        lua_pushboolean(cb->state(), down);
-        cb->finishCall(2);
+        lua_pushinteger(cb->state(), e.button);
+        lua_pushboolean(cb->state(), e.down);
+        pushVector(cb->state(), e.local);
+        lua_pushinteger(cb->state(), e.modMask);
+        lua_pushinteger(cb->state(), e.clickCount);
+        cb->finishCall(5);
     });
     return 0;
 }

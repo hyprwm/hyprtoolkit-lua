@@ -216,8 +216,11 @@ static SP<CLuaState> makeTree(const SP<IEmbeddedBackend>& backend, const SP<IEmb
             :size(ht.dynamic_size(ht.HT_SIZE_PERCENT, ht.HT_SIZE_PERCENT, 1, 1))
             :commence()
         content:set_receives_mouse(true)
-        content:set_mouse_button(function(_, pressed)
-            if pressed then clicks = clicks + 1 end
+        content:set_mouse_button(function(_, pressed, pos, modMask, clickCount)
+            if pressed then
+                clicks = clicks + 1
+                lastClick = {pos = pos, modMask = modMask, clickCount = clickCount}
+            end
         end)
         root:add_child(content)
     )");
@@ -265,6 +268,7 @@ static void embeddedTrees() {
     click(secondSurface);
     run(*first, "assert(clicks == 1)");
     run(*second, "assert(clicks == 2)");
+    run(*first, "assert(lastClick.pos.x == 16 and lastClick.pos.y == 16 and lastClick.modMask == 0 and lastClick.clickCount == 1)");
     check(errors.empty(), "rendering and input callbacks succeed");
 
     check(retireState(first->state()).has_value(), "retire first script");
