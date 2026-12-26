@@ -442,15 +442,28 @@ static int checkboxSetState(lua_State* state) {
     return 0;
 }
 
-static int progressBarValue(lua_State* state) {
+static int valueElementValue(lua_State* state) {
     expectArguments(state, 1, 1);
-    lua_pushnumber(state, concreteElement<CProgressBarElement>(state, 1, "ProgressBar")->value());
+    const auto element = checkElement(state, 1);
+    if (const auto concrete = dynamicPointerCast<CProgressBarElement>(element))
+        lua_pushnumber(state, concrete->value());
+    else if (const auto concrete = dynamicPointerCast<CSliderElement>(element))
+        lua_pushnumber(state, concrete->value());
+    else
+        fail("value is only available on ProgressBar and Slider elements");
     return 1;
 }
 
-static int progressBarSetValue(lua_State* state) {
+static int valueElementSetValue(lua_State* state) {
     expectArguments(state, 2, 2);
-    concreteElement<CProgressBarElement>(state, 1, "ProgressBar")->setValue(floatNumber(state, 2));
+    const auto element = checkElement(state, 1);
+    const auto value   = floatNumber(state, 2);
+    if (const auto concrete = dynamicPointerCast<CProgressBarElement>(element))
+        concrete->setValue(value);
+    else if (const auto concrete = dynamicPointerCast<CSliderElement>(element))
+        concrete->setValue(value);
+    else
+        fail("set_value is only available on ProgressBar and Slider elements");
     return 0;
 }
 
@@ -629,8 +642,8 @@ static constexpr luaL_Reg ELEMENT_METHODS[] = {
     {"set_enabled", protect<buttonSetEnabled>},
     {"state", protect<checkboxState>},
     {"set_state", protect<checkboxSetState>},
-    {"value", protect<progressBarValue>},
-    {"set_value", protect<progressBarSetValue>},
+    {"value", protect<valueElementValue>},
+    {"set_value", protect<valueElementSetValue>},
     {"get_current_scroll", protect<scrollAreaGetCurrentScroll>},
     {"set_scroll", protect<scrollAreaSetScroll>},
     {"current", protect<indexedElementCurrent>},

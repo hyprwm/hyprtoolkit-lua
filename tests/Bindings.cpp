@@ -560,6 +560,11 @@ static void elementMethods() {
         child:set_pointer_shape(nil)
         assert(not pcall(function() child:set_pointer_shape(hyprtoolkit.HT_POINTER_PROGRESS + 1) end))
     )");
+
+    run(lua.state(), R"(
+        local ok, err = pcall(function() child:set_value(1) end)
+        assert(not ok and err:find("ProgressBar and Slider", 1, true))
+    )");
 }
 
 int main() {
