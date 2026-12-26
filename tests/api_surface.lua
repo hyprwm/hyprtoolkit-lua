@@ -114,7 +114,7 @@ assert(ht.RectangleBuilder.begin()
     :border_thickness(1)
     :size(size))
 
-assert(ht.CheckboxBuilder.begin():on_toggled(function() end):toggled(true):style(ht.HT_CHECKBOX_STYLE_RADIO):size(size))
+assert(ht.CheckboxBuilder.begin():label("check"):on_toggled(function() end):toggled(true):style(ht.HT_CHECKBOX_STYLE_RADIO):size(size))
 assert(ht.ProgressBarBuilder.begin():value(0.5):indeterminate(false):size(size))
 assert(ht.ScrollAreaBuilder.begin():scroll_x(true):scroll_y(true):block_user_scroll(false):show_scrollbar(true):size(size))
 assert(ht.SpinboxBuilder.begin():label("choice"):items({}):on_changed(function() end):fill(true):size(size))

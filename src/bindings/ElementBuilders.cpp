@@ -287,7 +287,7 @@ static int setShowScrollbar(lua_State* state) {
 }
 
 static int setLabel(lua_State* state) {
-    return applyTo<CSpinboxBuilder, CButtonBuilder>(state, "label", [&](auto& builder) { builder->label(string(state, 2)); });
+    return applyTo<CSpinboxBuilder, CButtonBuilder, CCheckboxBuilder>(state, "label", [&](auto& builder) { builder->label(string(state, 2)); });
 }
 
 static int setItems(lua_State* state) {
