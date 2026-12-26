@@ -1,6 +1,7 @@
 #include "../Binding.hpp"
 
 #include <hyprtoolkit/core/Markup.hpp>
+#include <hyprtoolkit/system/DesktopMethods.hpp>
 
 #include <chrono>
 #include <string>
@@ -685,6 +686,19 @@ static int markupEscape(lua_State* state) {
     return 1;
 }
 
+static int desktopOpenLink(lua_State* state) {
+    expectArguments(state, 1, 1);
+    const auto result = DesktopMethods::openLink(string(state, 1));
+    if (!result) {
+        lua_pushnil(state);
+        pushString(state, result.error());
+        return 2;
+    }
+
+    lua_pushboolean(state, true);
+    return 1;
+}
+
 static int finalizeBackend(lua_State* state) noexcept {
     auto handle = testObject<SBackend>(state, 1, MT_BACKEND);
     if (!handle)
@@ -810,6 +824,11 @@ static constexpr luaL_Reg MARKUP_CLASS[] = {
     {nullptr, nullptr},
 };
 
+static constexpr luaL_Reg DESKTOP_METHODS_CLASS[] = {
+    {"open_link", protect<desktopOpenLink>},
+    {nullptr, nullptr},
+};
+
 void Hyprtoolkit::Lua::registerCore(lua_State* state, int module) {
     registerMetatable(state, MT_BACKEND, BACKEND_METHODS, protect<finalizeBackend>);
     registerMetatable(state, MT_TIMER, TIMER_METHODS, protect<destroyObject<STimer>>);
@@ -822,4 +841,5 @@ void Hyprtoolkit::Lua::registerCore(lua_State* state, int module) {
     setClass(state, module, "Backend", BACKEND_CLASS);
     setClass(state, module, "Palette", PALETTE_CLASS);
     setClass(state, module, "Markup", MARKUP_CLASS);
+    setClass(state, module, "DesktopMethods", DESKTOP_METHODS_CLASS);
 }

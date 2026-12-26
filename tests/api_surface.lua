@@ -196,6 +196,8 @@ assert(type(ht.WindowBuilder.begin()
 
 assert(ht.Markup.escape([[<b a="1">'&'</b>]]) == "&lt;b a=&quot;1&quot;&gt;&apos;&amp;&apos;&lt;/b&gt;")
 assert(ht.Markup.escape("a\0b") == "a\0b")
+-- not called, it would open the link for real
+assert(type(ht.DesktopMethods.open_link) == "function")
 
 local group = ht.RadioGroup.create()
 assert(type(group) == "userdata")
