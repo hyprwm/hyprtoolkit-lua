@@ -133,6 +133,12 @@ assert(ht.ButtonBuilder.begin()
     :on_main_click(function() end)
     :on_right_click(function() end)
     :size(size))
+do
+    local ok, err = pcall(function()
+        ht.ButtonBuilder.begin():icon("go-home")
+    end)
+    assert(not ok and err:find("must be a hyprtoolkit.Icon", 1, true), err)
+end
 assert(ht.TextboxBuilder.begin():placeholder("type"):default_text(""):on_text_edited(function() end):multiline(false):password(false):eye_icon(true):size(size))
 assert(ht.RowLayoutBuilder.begin():gap(4):align(ht.HT_LAYOUT_ALIGN_STRETCH):justify(ht.HT_LAYOUT_JUSTIFY_SPACE_BETWEEN):size(size))
 assert(ht.ImageBuilder.begin():path("image.svg"):a(0.5):fit_mode(ht.IMAGE_FIT_MODE_CONTAIN):sync(true):rounding(2):size(size))

@@ -449,8 +449,8 @@ static int setImagePath(lua_State* state) {
     return applyTo<CImageBuilder>(state, "path", [&](auto& builder) { builder->path(string(state, 2)); });
 }
 
-static int setImageIcon(lua_State* state) {
-    return applyTo<CImageBuilder>(state, "icon", [&](auto& builder) { builder->icon(object<SP<ISystemIconDescription>>(state, 2, MT_ICON)); });
+static int setIcon(lua_State* state) {
+    return applyTo<CImageBuilder, CButtonBuilder>(state, "icon", [&](auto& builder) { builder->icon(object<SP<ISystemIconDescription>>(state, 2, MT_ICON)); });
 }
 
 static int setImageData(lua_State* state) {
@@ -544,7 +544,7 @@ static constexpr luaL_Reg BUILDER_METHODS[] = {
     {"eye_icon", protect<setEyeIcon>},
     {"gap", protect<setGap>},
     {"path", protect<setImagePath>},
-    {"icon", protect<setImageIcon>},
+    {"icon", protect<setIcon>},
     {"data", protect<setImageData>},
     {"fit_mode", protect<setFitMode>},
     {"sync", protect<setSync>},
