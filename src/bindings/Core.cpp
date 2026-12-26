@@ -363,6 +363,18 @@ static int outputFps(lua_State* state) {
     return 1;
 }
 
+static int outputPixelSize(lua_State* state) {
+    expectArguments(state, 1, 1);
+    pushVector(state, sharedObject<IOutput>(state, 1, MT_OUTPUT)->pixelSize());
+    return 1;
+}
+
+static int outputLogicalBox(lua_State* state) {
+    expectArguments(state, 1, 1);
+    pushBox(state, sharedObject<IOutput>(state, 1, MT_OUTPUT)->logicalBox());
+    return 1;
+}
+
 static int outputOnRemoved(lua_State* state) {
     expectArguments(state, 2, 2);
     const auto output = sharedObject<IOutput>(state, 1, MT_OUTPUT);
@@ -643,6 +655,8 @@ static constexpr luaL_Reg OUTPUT_METHODS[] = {
     {"desc", protect<outputDesc>},
     {"description", protect<outputDesc>},
     {"fps", protect<outputFps>},
+    {"pixel_size", protect<outputPixelSize>},
+    {"logical_box", protect<outputLogicalBox>},
     {"on_removed", protect<outputOnRemoved>},
     {nullptr, nullptr},
 };
