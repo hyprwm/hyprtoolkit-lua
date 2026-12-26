@@ -194,6 +194,9 @@ assert(type(ht.WindowBuilder.begin()
     :server_side_decorations(false)
     :pos(ht.vec2(0, 0))) == "userdata")
 
+assert(ht.Markup.escape([[<b a="1">'&'</b>]]) == "&lt;b a=&quot;1&quot;&gt;&apos;&amp;&apos;&lt;/b&gt;")
+assert(ht.Markup.escape("a\0b") == "a\0b")
+
 local group = ht.RadioGroup.create()
 assert(type(group) == "userdata")
 group:set_selected(nil)

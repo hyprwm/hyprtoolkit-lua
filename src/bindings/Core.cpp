@@ -1,5 +1,7 @@
 #include "../Binding.hpp"
 
+#include <hyprtoolkit/core/Markup.hpp>
+
 #include <chrono>
 #include <string>
 #include <utility>
@@ -677,6 +679,12 @@ static int sessionLockOnLocked(lua_State* state) {
     return 1;
 }
 
+static int markupEscape(lua_State* state) {
+    expectArguments(state, 1, 1);
+    pushString(state, Markup::escape(string(state, 1)));
+    return 1;
+}
+
 static int finalizeBackend(lua_State* state) noexcept {
     auto handle = testObject<SBackend>(state, 1, MT_BACKEND);
     if (!handle)
@@ -797,6 +805,11 @@ static constexpr luaL_Reg PALETTE_CLASS[] = {
     {nullptr, nullptr},
 };
 
+static constexpr luaL_Reg MARKUP_CLASS[] = {
+    {"escape", protect<markupEscape>},
+    {nullptr, nullptr},
+};
+
 void Hyprtoolkit::Lua::registerCore(lua_State* state, int module) {
     registerMetatable(state, MT_BACKEND, BACKEND_METHODS, protect<finalizeBackend>);
     registerMetatable(state, MT_TIMER, TIMER_METHODS, protect<destroyObject<STimer>>);
@@ -808,4 +821,5 @@ void Hyprtoolkit::Lua::registerCore(lua_State* state, int module) {
     registerMetatable(state, MT_SESSION_LOCK, SESSION_LOCK_METHODS, protect<destroyObject<SP<ISessionLockState>>>);
     setClass(state, module, "Backend", BACKEND_CLASS);
     setClass(state, module, "Palette", PALETTE_CLASS);
+    setClass(state, module, "Markup", MARKUP_CLASS);
 }
