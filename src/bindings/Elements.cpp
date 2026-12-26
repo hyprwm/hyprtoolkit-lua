@@ -479,6 +479,22 @@ static int scrollAreaSetScroll(lua_State* state) {
     return 0;
 }
 
+static int scrollAreaGetMaxScroll(lua_State* state) {
+    expectArguments(state, 1, 1);
+    pushVector(state, concreteElement<CScrollAreaElement>(state, 1, "ScrollArea")->getMaxScroll());
+    return 1;
+}
+
+static int scrollAreaEnsureVisible(lua_State* state) {
+    expectArguments(state, 2, 2);
+    const auto scrollArea = concreteElement<CScrollAreaElement>(state, 1, "ScrollArea");
+    if (luaL_testudata(state, 2, MT_ELEMENT.data()))
+        scrollArea->ensureVisible(checkElement(state, 2));
+    else
+        scrollArea->ensureVisible(box(state, 2));
+    return 0;
+}
+
 static int indexedElementCurrent(lua_State* state) {
     expectArguments(state, 1, 1);
     const auto element = checkElement(state, 1);
@@ -646,6 +662,8 @@ static constexpr luaL_Reg ELEMENT_METHODS[] = {
     {"set_value", protect<valueElementSetValue>},
     {"get_current_scroll", protect<scrollAreaGetCurrentScroll>},
     {"set_scroll", protect<scrollAreaSetScroll>},
+    {"get_max_scroll", protect<scrollAreaGetMaxScroll>},
+    {"ensure_visible", protect<scrollAreaEnsureVisible>},
     {"current", protect<indexedElementCurrent>},
     {"set_current", protect<indexedElementSetCurrent>},
     {"sliding", protect<sliderSliding>},

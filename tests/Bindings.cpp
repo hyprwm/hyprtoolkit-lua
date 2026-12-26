@@ -584,6 +584,17 @@ static void elementMethods() {
         local ok, err = pcall(function() child:set_value(1) end)
         assert(not ok and err:find("ProgressBar and Slider", 1, true))
     )");
+
+    run(lua.state(), R"(
+        local scroll = hyprtoolkit.ScrollAreaBuilder.begin():scroll_y(true):commence()
+        local inner = hyprtoolkit.NullBuilder.begin():commence()
+        scroll:add_child(inner)
+        local max = scroll:get_max_scroll()
+        assert(max.x == 0 and max.y == 0)
+        scroll:ensure_visible(inner)
+        scroll:ensure_visible({x = 0, y = 10, w = 5, h = 5})
+        assert(not pcall(function() scroll:ensure_visible("inner") end))
+    )");
 }
 
 int main() {
