@@ -33,6 +33,12 @@ namespace Hyprtoolkit::Lua {
     // userdata or inactive bindings return an error without raising a Lua error.
     std::expected<Hyprutils::Memory::CSharedPointer<IElement>, std::string> getElement(lua_State* state, int index);
 
+    // Push a Backend which borrows the host backend, for timers, idles, outputs and palettes.
+    // Lifecycle, loop, logging, fd and session lock methods raise an error, and collecting
+    // it neither destroys the backend nor cancels its timers. Requires a reserved or attached
+    // backend, calls fail until one is attached. Invalid use throws a C++ exception.
+    void pushBackend(lua_State* state);
+
     struct SCallbackHooks {
         // Same stack/status contract as lua_pcall(state, arguments, results, 0).
         // Hooks must not yield, close the state, or longjmp across C++ frames.

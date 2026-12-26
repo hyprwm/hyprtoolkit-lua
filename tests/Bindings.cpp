@@ -460,6 +460,73 @@ static void ownedBackendRemainsOwned() {
     check(destroyed == 1, "standalone backend GC still destroys its backend");
 }
 
+static void borrowedHostBackend() {
+    CLuaState lua;
+    lua.openLibs();
+    registerAllBindings(lua.state());
+
+    bool rejected = false;
+    try {
+        pushBackend(lua.state());
+    } catch (const std::exception&) { rejected = true; }
+    check(rejected && lua_gettop(lua.state()) == 0, "only a host backend can be pushed");
+
+    check(reserveBackend(lua.state()).has_value(), "reserve borrowed backend");
+    pushBackend(lua.state());
+    lua_setglobal(lua.state(), "backend");
+    run(lua.state(), R"(
+        local ok, err = pcall(function() backend:current_modifiers() end)
+        assert(not ok and err:find("not available yet"))
+    )");
+
+    int  destroyed    = 0;
+    auto host         = makeShared<CTestBackend>(destroyed);
+    host->m_modifiers = Input::HT_MODIFIER_CTRL;
+    check(attachBackend(lua.state(), host).has_value(), "attach borrowed backend");
+
+    run(lua.state(), R"(
+        assert(backend:current_modifiers() == hyprtoolkit.HT_MODIFIER_CTRL)
+        assert(type(backend:get_outputs()) == "table")
+        backend:add_idle(function() end)
+
+        for _, call in ipairs({
+            function() backend:destroy() end,
+            function() backend:enter_loop() end,
+            function() backend:set_log_fn(nil) end,
+            function() backend:add_fd(0, function() end) end,
+            function() backend:remove_fd(0) end,
+            function() backend:acquire_session_lock() end,
+        }) do
+            local ok, err = pcall(call)
+            assert(not ok and err:find("not available on a host backend"), tostring(err))
+        end
+
+        weak = setmetatable({}, { __mode = "v" })
+        local captured = {}
+        weak[1] = captured
+        timer = backend:add_repeating_timer(10, function() return captured end)
+        backend = nil
+        collectgarbage("collect")
+        assert(weak[1], "collecting a borrowed backend keeps its timers")
+    )");
+    check(destroyed == 0, "collecting a borrowed backend leaves the host backend alive");
+
+    pushBackend(lua.state());
+    lua_setglobal(lua.state(), "backend");
+    host.reset();
+    run(lua.state(), R"(
+        local ok, err = pcall(function() backend:current_modifiers() end)
+        assert(not ok and err:find("no longer available"))
+    )");
+
+    check(retireState(lua.state()).has_value(), "retire borrowed backend state");
+    rejected = false;
+    try {
+        pushBackend(lua.state());
+    } catch (const std::exception&) { rejected = true; }
+    check(rejected, "retired state rejects pushing a backend");
+}
+
 static void backendModifiers() {
     int        destroyed = 0;
     const auto backend   = makeShared<CTestBackend>(destroyed);
@@ -707,6 +774,7 @@ int main() {
         reservedHostBackend();
         expiredHostBackend();
         ownedBackendRemainsOwned();
+        borrowedHostBackend();
         backendModifiers();
         repeatingTimers();
         inputEvents();

@@ -62,6 +62,14 @@ static SBackend& backendHandle(lua_State* state, bool requireActive = true) {
     return handle;
 }
 
+// the lifecycle, loop, logging, fds and session lock of a borrowed host backend stay with the host
+static SBackend& ownedBackendHandle(lua_State* state, bool requireActive = true) {
+    auto& handle = backendHandle(state, requireActive);
+    if (!handle.owned)
+        fail("not available on a host backend");
+    return handle;
+}
+
 // requireBackendActive() has already made sure a borrowed host backend is alive
 static SP<IBackend> backendObject(lua_State* state, const SBackend& handle) {
     return handle.owned ? handle.backend : context(state)->hostBackend.lock();
@@ -102,6 +110,15 @@ void Hyprtoolkit::Lua::pushIcon(lua_State* state, SP<ISystemIconDescription> ico
     pushObject(state, std::move(icon), MT_ICON);
 }
 
+void Hyprtoolkit::Lua::pushBackend(lua_State* state) {
+    const auto existing = findContext(state);
+    if (!existing || !existing->alive || existing->retiring || existing->ownerThread != std::this_thread::get_id())
+        fail("bindings are not active on this thread");
+    if (existing->backendMode != eBackendMode::HOST)
+        fail("only a host backend can be pushed");
+    pushObject(state, SBackend{.context = existing, .owned = false}, MT_BACKEND);
+}
+
 static int backendCreate(lua_State* state) {
     expectArguments(state, 0, 0);
     const auto luaContext = context(state);
@@ -130,7 +147,7 @@ static int backendCreate(lua_State* state) {
 
 static int backendDestroy(lua_State* state) {
     expectArguments(state, 1, 1);
-    auto& handle = backendHandle(state, false);
+    auto& handle = ownedBackendHandle(state, false);
     if (!handle.active)
         return 0;
     const auto backend = handle.backend;
@@ -145,7 +162,7 @@ static int backendDestroy(lua_State* state) {
 
 static int backendEnterLoop(lua_State* state) {
     expectArguments(state, 1, 1);
-    backendObject(state)->enterLoop();
+    ownedBackendHandle(state).backend->enterLoop();
     return 0;
 }
 
@@ -216,7 +233,7 @@ static int backendAddIdle(lua_State* state) {
 
 static int backendAddFd(lua_State* state) {
     expectArguments(state, 3, 3);
-    auto&      handle = backendHandle(state);
+    auto&      handle = ownedBackendHandle(state);
     const auto fd     = checkedInt(state, 2);
     if (fd < 0)
         fail("argument 2 must be a non-negative file descriptor");
@@ -235,13 +252,13 @@ static int backendRemoveFd(lua_State* state) {
     const auto fd = checkedInt(state, 2);
     if (fd < 0)
         fail("argument 2 must be a non-negative file descriptor");
-    backendObject(state)->removeFd(fd);
+    ownedBackendHandle(state).backend->removeFd(fd);
     return 0;
 }
 
 static int backendSetLogFn(lua_State* state) {
     expectArguments(state, 2, 2);
-    auto& handle = backendHandle(state);
+    auto& handle = ownedBackendHandle(state);
 
     if (lua_isnil(state, 2)) {
         backendObject(state, handle)->setLogFn({});
@@ -301,7 +318,7 @@ static int backendGetOutputs(lua_State* state) {
 
 static int backendAcquireSessionLock(lua_State* state) {
     expectArguments(state, 1, 1);
-    auto result = backendObject(state)->aquireSessionLock();
+    auto result = ownedBackendHandle(state).backend->aquireSessionLock();
     if (!result) {
         lua_pushnil(state);
         lua_pushinteger(state, sc<lua_Integer>(result.error()));
@@ -708,7 +725,9 @@ static int finalizeBackend(lua_State* state) noexcept {
     auto handle = testObject<SBackend>(state, 1, MT_BACKEND);
     if (!handle)
         return 0;
-    if (handle->active && handle->backend) {
+
+    // a borrowed host backend keeps running, and so do its timers until the state is retired
+    if (handle->owned && handle->active && handle->backend) {
         const auto backend = handle->backend;
         handle->active     = false;
         if (const auto luaContext = handle->context.lock())
