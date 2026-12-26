@@ -169,6 +169,10 @@ static int setInhibitShortcuts(lua_State* state) {
     return configureBuilder(state, [&](const auto& builder) { builder->inhibitShortcuts(boolean(state, 2)); });
 }
 
+static int setServerSideDecorations(lua_State* state) {
+    return configureBuilder(state, [&](const auto& builder) { builder->serverSideDecorations(boolean(state, 2)); });
+}
+
 static int setParent(lua_State* state) {
     return configureBuilder(state, [&](const auto& builder) { builder->parent(window(state, 2)); });
 }
@@ -322,6 +326,7 @@ static constexpr luaL_Reg WINDOW_BUILDER_METHODS[] = {
     {"exclusive_zone", protect<setExclusiveZone>},
     {"kb_interactive", protect<setKbInteractive>},
     {"inhibit_shortcuts", protect<setInhibitShortcuts>},
+    {"server_side_decorations", protect<setServerSideDecorations>},
     {"parent", protect<setParent>},
     {"pos", protect<setPosition>},
     {"commence", protect<commenceWindow>},

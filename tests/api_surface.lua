@@ -191,6 +191,7 @@ assert(type(ht.WindowBuilder.begin()
     :resizable(true)
     :autosize(false)
     :inhibit_shortcuts(false)
+    :server_side_decorations(false)
     :pos(ht.vec2(0, 0))) == "userdata")
 
 local group = ht.RadioGroup.create()
