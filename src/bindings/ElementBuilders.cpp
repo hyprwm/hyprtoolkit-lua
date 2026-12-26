@@ -222,7 +222,7 @@ static int setAlpha(lua_State* state) {
 }
 
 static int setFontSize(lua_State* state) {
-    return applyTo<CTextBuilder, CButtonBuilder>(state, "font_size", [&](auto& builder) { builder->fontSize(fontSize(state, 2)); });
+    return applyTo<CTextBuilder, CButtonBuilder, CTextboxBuilder>(state, "font_size", [&](auto& builder) { builder->fontSize(fontSize(state, 2)); });
 }
 
 static int setMarkup(lua_State* state) {
@@ -435,6 +435,14 @@ static int setOnTextEdited(lua_State* state) {
     return applyTo<CTextboxBuilder>(state, "on_text_edited", [&](auto& builder) { builder->onTextEdited(stringElementCallback<CTextboxElement>(state, 2)); });
 }
 
+static int setOnSubmit(lua_State* state) {
+    return applyTo<CTextboxBuilder>(state, "on_submit", [&](auto& builder) { builder->onSubmit(stringElementCallback<CTextboxElement>(state, 2)); });
+}
+
+static int setOnFocusChanged(lua_State* state) {
+    return applyTo<CTextboxBuilder>(state, "on_focus_changed", [&](auto& builder) { builder->onFocusChanged(boolElementCallback<CTextboxElement>(state, 2)); });
+}
+
 static int setMultiline(lua_State* state) {
     return applyTo<CTextboxBuilder>(state, "multiline", [&](auto& builder) { builder->multiline(boolean(state, 2)); });
 }
@@ -545,6 +553,8 @@ static constexpr luaL_Reg BUILDER_METHODS[] = {
     {"placeholder", protect<setPlaceholder>},
     {"default_text", protect<setDefaultText>},
     {"on_text_edited", protect<setOnTextEdited>},
+    {"on_submit", protect<setOnSubmit>},
+    {"on_focus_changed", protect<setOnFocusChanged>},
     {"multiline", protect<setMultiline>},
     {"password", protect<setPassword>},
     {"eye_icon", protect<setEyeIcon>},
