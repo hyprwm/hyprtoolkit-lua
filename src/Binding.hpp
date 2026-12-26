@@ -31,6 +31,7 @@ extern "C" {
 #include <hyprtoolkit/palette/Palette.hpp>
 #include <hyprtoolkit/system/Icons.hpp>
 #include <hyprtoolkit/window/Window.hpp>
+#include <hyprutils/math/Box.hpp>
 #include <hyprutils/signal/Listener.hpp>
 #include <hyprutils/memory/WeakPtr.hpp>
 #include <hyprtoolkit-lua/Embedding.hpp>
@@ -165,6 +166,8 @@ namespace Hyprtoolkit::Lua {
 
     Hyprutils::Math::Vector2D              vector(lua_State* state, int index);
     void                                   pushVector(lua_State* state, const Hyprutils::Math::Vector2D& value);
+    Hyprutils::Math::CBox                  box(lua_State* state, int index);
+    void                                   pushBox(lua_State* state, const Hyprutils::Math::CBox& value);
     CDynamicSize                           dynamicSize(lua_State* state, int index);
     CFontSize                              fontSize(lua_State* state, int index);
     CHyprColor                             color(lua_State* state, int index);

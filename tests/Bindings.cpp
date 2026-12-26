@@ -483,6 +483,25 @@ static void cornerRadiiParsing() {
     check(parse("return {}") == SCornerRadii{}, "empty table is square");
 }
 
+static void boxConversion() {
+    CLuaState lua;
+    lua.openLibs();
+
+    const auto parse = [&lua](const char* code) {
+        run(lua.state(), code);
+        const auto result = box(lua.state(), -1);
+        lua_pop(lua.state(), 1);
+        return result;
+    };
+
+    check(parse("return { x = 1, y = 2, w = 3, h = 4 }") == Hyprutils::Math::CBox{1, 2, 3, 4}, "named fields set the box");
+    check(parse("return { 5, 6, 7, 8 }") == Hyprutils::Math::CBox{5, 6, 7, 8}, "positional fields set the box");
+
+    pushBox(lua.state(), {1, 2, 3, 4});
+    lua_setglobal(lua.state(), "pushed");
+    run(lua.state(), "assert(pushed.x == 1 and pushed.y == 2 and pushed.w == 3 and pushed.h == 4 and pushed[3] == 3)");
+}
+
 static void elementExchange() {
     CLuaState lua;
     lua.openLibs();
@@ -586,6 +605,7 @@ int main() {
         backendModifiers();
         inputEvents();
         cornerRadiiParsing();
+        boxConversion();
         elementExchange();
         elementMethods();
     } catch (const std::exception& error) {

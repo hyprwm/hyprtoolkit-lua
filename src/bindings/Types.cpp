@@ -130,6 +130,29 @@ void Hyprtoolkit::Lua::pushVector(lua_State* state, const Hyprutils::Math::Vecto
     pushNumberField(state, "y", value.y);
 }
 
+Hyprutils::Math::CBox Hyprtoolkit::Lua::box(lua_State* state, int index) {
+    if (!lua_istable(state, index))
+        fail("argument " + std::to_string(index) + " must be a box table");
+
+    return {
+        tableNumber(state, index, "x", 1),
+        tableNumber(state, index, "y", 2),
+        tableNumber(state, index, "w", 3),
+        tableNumber(state, index, "h", 4),
+    };
+}
+
+void Hyprtoolkit::Lua::pushBox(lua_State* state, const Hyprutils::Math::CBox& value) {
+    lua_createtable(state, 4, 4);
+    const double values[] = {value.x, value.y, value.w, value.h};
+    const char*  fields[] = {"x", "y", "w", "h"};
+    for (int i = 0; i < 4; ++i) {
+        lua_pushnumber(state, values[i]);
+        lua_rawseti(state, -2, i + 1);
+        pushNumberField(state, fields[i], values[i]);
+    }
+}
+
 CDynamicSize Hyprtoolkit::Lua::dynamicSize(lua_State* state, int index) {
     return object<CDynamicSize>(state, index, MT_SIZE);
 }
