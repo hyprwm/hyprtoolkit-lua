@@ -177,6 +177,36 @@ static std::function<void(SP<Element>, size_t)> indexedElementCallback(lua_State
     };
 }
 
+template <typename Element>
+static std::function<void(SP<Element>, bool)> boolElementCallback(lua_State* state, int index) {
+    const auto luaCallback = callback(state, index, true);
+    if (!luaCallback)
+        return {};
+
+    return [luaCallback](SP<Element> element, bool value) {
+        if (!luaCallback->beginCall())
+            return;
+        pushElement(luaCallback->state(), element);
+        lua_pushboolean(luaCallback->state(), value);
+        luaCallback->finishCall(2);
+    };
+}
+
+template <typename Element>
+static std::function<void(SP<Element>, const std::string&)> stringElementCallback(lua_State* state, int index) {
+    const auto luaCallback = callback(state, index, true);
+    if (!luaCallback)
+        return {};
+
+    return [luaCallback](SP<Element> element, const std::string& value) {
+        if (!luaCallback->beginCall())
+            return;
+        pushElement(luaCallback->state(), element);
+        lua_pushlstring(luaCallback->state(), value.data(), value.size());
+        luaCallback->finishCall(2);
+    };
+}
+
 static int setSize(lua_State* state) {
     return applyTo<CTextBuilder, CRectangleBuilder, CCheckboxBuilder, CProgressBarBuilder, CScrollAreaBuilder, CSpinboxBuilder, CSliderBuilder, CComboboxBuilder, CButtonBuilder,
                    CTextboxBuilder, CRowLayoutBuilder, CImageBuilder, CColumnLayoutBuilder, CNullBuilder, CLineBuilder>(
@@ -267,19 +297,7 @@ static int setBorderThickness(lua_State* state) {
 }
 
 static int setOnToggled(lua_State* state) {
-    return applyTo<CCheckboxBuilder>(state, "on_toggled", [&](auto& builder) {
-        const auto                                      luaCallback = callback(state, 2, true);
-        std::function<void(SP<CCheckboxElement>, bool)> function;
-        if (luaCallback)
-            function = [luaCallback](SP<CCheckboxElement> element, bool toggled) {
-                if (!luaCallback->beginCall())
-                    return;
-                pushElement(luaCallback->state(), element);
-                lua_pushboolean(luaCallback->state(), toggled);
-                luaCallback->finishCall(2);
-            };
-        builder->onToggled(std::move(function));
-    });
+    return applyTo<CCheckboxBuilder>(state, "on_toggled", [&](auto& builder) { builder->onToggled(boolElementCallback<CCheckboxElement>(state, 2)); });
 }
 
 static int setToggled(lua_State* state) {
@@ -414,19 +432,7 @@ static int setDefaultText(lua_State* state) {
 }
 
 static int setOnTextEdited(lua_State* state) {
-    return applyTo<CTextboxBuilder>(state, "on_text_edited", [&](auto& builder) {
-        const auto                                                   luaCallback = callback(state, 2, true);
-        std::function<void(SP<CTextboxElement>, const std::string&)> function;
-        if (luaCallback)
-            function = [luaCallback](SP<CTextboxElement> element, const std::string& text) {
-                if (!luaCallback->beginCall())
-                    return;
-                pushElement(luaCallback->state(), element);
-                lua_pushlstring(luaCallback->state(), text.data(), text.size());
-                luaCallback->finishCall(2);
-            };
-        builder->onTextEdited(std::move(function));
-    });
+    return applyTo<CTextboxBuilder>(state, "on_text_edited", [&](auto& builder) { builder->onTextEdited(stringElementCallback<CTextboxElement>(state, 2)); });
 }
 
 static int setMultiline(lua_State* state) {
