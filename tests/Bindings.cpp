@@ -76,6 +76,30 @@ class CTestElement : public IElement {
     size_t m_insertedAt = 0;
 };
 
+class CTestWindow : public IWindow {
+  public:
+    Hyprutils::Math::Vector2D pixelSize() override {
+        return {};
+    }
+    float scale() override {
+        return 1.F;
+    }
+    void close() override {
+        ;
+    }
+    void open() override {
+        ;
+    }
+    Hyprutils::Math::Vector2D cursorPos() override {
+        return {};
+    }
+    void setKeyFilter(std::function<bool(const Input::SKeyboardKeyEvent&)>&& fn) override {
+        m_keyFilter = std::move(fn);
+    }
+
+    std::function<bool(const Input::SKeyboardKeyEvent&)> m_keyFilter;
+};
+
 static void check(bool condition, std::string_view message) {
     if (!condition)
         throw std::runtime_error(std::string{message});
@@ -602,6 +626,30 @@ static void elementMethods() {
     )");
 }
 
+static void windowMethods() {
+    CLuaState lua;
+    lua.openLibs();
+    registerAllBindings(lua.state());
+    int        destroyed = 0;
+    const auto backend   = makeShared<CTestBackend>(destroyed);
+    check(attachBackend(lua.state(), backend).has_value(), "attach window host");
+
+    const auto window = makeShared<CTestWindow>();
+    pushWindow(lua.state(), window);
+    lua_setglobal(lua.state(), "window");
+
+    run(lua.state(), "window:set_key_filter(function(key) return key.utf8 == 'q' end)");
+    check(window->m_keyFilter({.utf8 = "q"}), "key filter consumes what Lua returns true for");
+    check(!window->m_keyFilter({.utf8 = "w"}), "key filter passes what Lua returns false for");
+    check(lua_gettop(lua.state()) == 0, "key filter preserves the stack");
+
+    run(lua.state(), "window:set_key_filter(function() error('broken filter') end)");
+    check(!window->m_keyFilter({}), "failing key filter passes the key on");
+
+    run(lua.state(), "window:set_key_filter(nil)");
+    check(!window->m_keyFilter, "nil clears the key filter");
+}
+
 int main() {
     try {
         retirement();
@@ -624,6 +672,7 @@ int main() {
         boxConversion();
         elementExchange();
         elementMethods();
+        windowMethods();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

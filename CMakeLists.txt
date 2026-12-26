@@ -120,6 +120,8 @@ if(BUILD_TESTING)
   add_executable(bindings-test tests/Bindings.cpp)
   target_link_libraries(bindings-test PRIVATE hyprtoolkit-lua PkgConfig::LIBDRM)
   target_include_directories(bindings-test PRIVATE src ${LUA_INCLUDE_DIR})
+  # like hyprtoolkit itself, so tests can implement toolkit interfaces
+  target_compile_definitions(bindings-test PRIVATE HT_HIDDEN=public)
   add_test(NAME bindings COMMAND bindings-test)
   set_tests_properties(bindings PROPERTIES TIMEOUT 10)
 

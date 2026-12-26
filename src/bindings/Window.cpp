@@ -258,6 +258,32 @@ static int windowSetIdleInhibit(lua_State* state) {
     return 0;
 }
 
+static int windowSetKeyFilter(lua_State* state) {
+    expectArguments(state, 2, 2);
+    const auto value = window(state, 1);
+    const auto cb    = callback(state, 2, true);
+    if (!cb) {
+        value->setKeyFilter({});
+        return 0;
+    }
+
+    value->setKeyFilter([cb](const Input::SKeyboardKeyEvent& event) {
+        if (!cb->beginCall())
+            return false;
+
+        auto*     state = cb->state();
+        const int top   = lua_gettop(state) - 1;
+        pushKeyboardEvent(state, event);
+        if (!cb->finishCall(1, 1))
+            return false;
+
+        const bool consumed = lua_toboolean(state, -1);
+        lua_settop(state, top);
+        return consumed;
+    });
+    return 0;
+}
+
 static int windowRoot(lua_State* state) {
     expectArguments(state, 1, 1);
     pushElement(state, window(state, 1)->m_rootElement);
@@ -367,6 +393,7 @@ static constexpr luaL_Reg WINDOW_METHODS[] = {
     {"set_title", protect<windowSetTitle>},
     {"set_fullscreen", protect<windowSetFullscreen>},
     {"set_idle_inhibit", protect<windowSetIdleInhibit>},
+    {"set_key_filter", protect<windowSetKeyFilter>},
     {"root", protect<windowRoot>},
     {"root_element", protect<windowRoot>},
     {"on_resized", protect<windowOnResized>},
