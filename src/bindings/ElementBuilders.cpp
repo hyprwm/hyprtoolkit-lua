@@ -1,6 +1,7 @@
 #include "../Binding.hpp"
 
 #include <format>
+#include <type_traits>
 
 using namespace Hyprtoolkit;
 using namespace Hyprtoolkit::Lua;
@@ -54,6 +55,20 @@ static eCheckboxStyle checkboxStyle(lua_State* state, int index) {
     if (value < HT_CHECKBOX_STYLE_CHECKMARK || value > HT_CHECKBOX_STYLE_RADIO)
         fail("argument " + std::to_string(index) + " is not a valid checkbox style");
     return sc<eCheckboxStyle>(value);
+}
+
+static eLayoutAlign layoutAlign(lua_State* state, int index) {
+    const auto value = integer(state, index);
+    if (value < HT_LAYOUT_ALIGN_START || value > HT_LAYOUT_ALIGN_STRETCH)
+        fail("argument " + std::to_string(index) + " is not a valid layout alignment");
+    return sc<eLayoutAlign>(value);
+}
+
+static eLayoutJustify layoutJustify(lua_State* state, int index) {
+    const auto value = integer(state, index);
+    if (value < HT_LAYOUT_JUSTIFY_START || value > HT_LAYOUT_JUSTIFY_SPACE_BETWEEN)
+        fail("argument " + std::to_string(index) + " is not a valid layout justification");
+    return sc<eLayoutJustify>(value);
 }
 
 static eImageFitMode imageFitMode(lua_State* state, int index) {
@@ -188,8 +203,17 @@ static int setFontFamily(lua_State* state) {
     return applyTo<CTextBuilder, CButtonBuilder>(state, "font_family", [&](auto& builder) { builder->fontFamily(string(state, 2)); });
 }
 
-static int setTextAlign(lua_State* state) {
-    return applyTo<CTextBuilder>(state, "align", [&](auto& builder) { builder->align(fontAlignment(state, 2)); });
+static int setAlign(lua_State* state) {
+    return applyTo<CTextBuilder, CRowLayoutBuilder, CColumnLayoutBuilder>(state, "align", [&](auto& builder) {
+        if constexpr (std::is_same_v<std::decay_t<decltype(builder)>, SP<CTextBuilder>>)
+            builder->align(fontAlignment(state, 2));
+        else
+            builder->align(layoutAlign(state, 2));
+    });
+}
+
+static int setJustify(lua_State* state) {
+    return applyTo<CRowLayoutBuilder, CColumnLayoutBuilder>(state, "justify", [&](auto& builder) { builder->justify(layoutJustify(state, 2)); });
 }
 
 static int setText(lua_State* state) {
@@ -474,7 +498,8 @@ static constexpr luaL_Reg BUILDER_METHODS[] = {
     {"font_size", protect<setFontSize>},
     {"markup", protect<setMarkup>},
     {"font_family", protect<setFontFamily>},
-    {"align", protect<setTextAlign>},
+    {"align", protect<setAlign>},
+    {"justify", protect<setJustify>},
     {"text", protect<setText>},
     {"clamp_size", protect<setClampSize>},
     {"callback", protect<setTextCallback>},
