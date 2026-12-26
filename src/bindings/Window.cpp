@@ -240,6 +240,24 @@ static int windowStartInteractiveResize(lua_State* state) {
     return 0;
 }
 
+static int windowSetTitle(lua_State* state) {
+    expectArguments(state, 2, 2);
+    window(state, 1)->setTitle(string(state, 2));
+    return 0;
+}
+
+static int windowSetFullscreen(lua_State* state) {
+    expectArguments(state, 2, 2);
+    window(state, 1)->setFullscreen(boolean(state, 2));
+    return 0;
+}
+
+static int windowSetIdleInhibit(lua_State* state) {
+    expectArguments(state, 2, 2);
+    window(state, 1)->setIdleInhibit(boolean(state, 2));
+    return 0;
+}
+
 static int windowRoot(lua_State* state) {
     expectArguments(state, 1, 1);
     pushElement(state, window(state, 1)->m_rootElement);
@@ -346,6 +364,9 @@ static constexpr luaL_Reg WINDOW_METHODS[] = {
     {"cursor_pos", protect<windowCursorPos>},
     {"set_size", protect<windowSetSize>},
     {"start_interactive_resize", protect<windowStartInteractiveResize>},
+    {"set_title", protect<windowSetTitle>},
+    {"set_fullscreen", protect<windowSetFullscreen>},
+    {"set_idle_inhibit", protect<windowSetIdleInhibit>},
     {"root", protect<windowRoot>},
     {"root_element", protect<windowRoot>},
     {"on_resized", protect<windowOnResized>},
