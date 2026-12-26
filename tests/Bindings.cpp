@@ -541,6 +541,8 @@ static void elementMethods() {
     run(lua.state(), "parent:insert_child(child, 3)");
     check(parent->m_insertedAt == 2, "insert_child takes a 1-based index");
     run(lua.state(), "assert(not pcall(function() parent:insert_child(child, 0) end))");
+
+    run(lua.state(), "assert(child:visible()); child:set_visible(false); assert(child:visible() == false)");
 }
 
 int main() {

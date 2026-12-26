@@ -137,6 +137,18 @@ static int elementSetMargin(lua_State* state) {
     return 0;
 }
 
+static int elementSetVisible(lua_State* state) {
+    expectArguments(state, 2, 2);
+    checkElement(state, 1)->setVisible(boolean(state, 2));
+    return 0;
+}
+
+static int elementVisible(lua_State* state) {
+    expectArguments(state, 1, 1);
+    lua_pushboolean(state, checkElement(state, 1)->visible());
+    return 1;
+}
+
 static int elementSetGrouped(lua_State* state) {
     expectArguments(state, 2, 2);
     checkElement(state, 1)->setGrouped(boolean(state, 2));
@@ -557,6 +569,8 @@ static constexpr luaL_Reg ELEMENT_METHODS[] = {
     {"remove_child", protect<elementRemoveChild>},
     {"clear_children", protect<elementClearChildren>},
     {"set_margin", protect<elementSetMargin>},
+    {"set_visible", protect<elementSetVisible>},
+    {"visible", protect<elementVisible>},
     {"set_grouped", protect<elementSetGrouped>},
     {"set_receives_mouse", protect<elementSetReceivesMouse>},
     {"set_mouse_enter", protect<elementSetMouseEnter>},
