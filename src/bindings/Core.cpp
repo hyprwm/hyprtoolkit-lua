@@ -604,6 +604,24 @@ static int sessionLockOnFinished(lua_State* state) {
     return 1;
 }
 
+static int sessionLockLocked(lua_State* state) {
+    expectArguments(state, 1, 1);
+    lua_pushboolean(state, sharedObject<ISessionLockState>(state, 1, MT_SESSION_LOCK)->locked());
+    return 1;
+}
+
+static int sessionLockOnLocked(lua_State* state) {
+    expectArguments(state, 2, 2);
+    const auto lock = sharedObject<ISessionLockState>(state, 1, MT_SESSION_LOCK);
+    const auto cb   = callback(state, 2);
+    pushConnection(state, lock->m_events.locked.listen([cb] {
+        if (!cb->beginCall())
+            return;
+        cb->finishCall(0);
+    }));
+    return 1;
+}
+
 static int finalizeBackend(lua_State* state) noexcept {
     auto handle = testObject<SBackend>(state, 1, MT_BACKEND);
     if (!handle)
@@ -701,6 +719,8 @@ static constexpr luaL_Reg PALETTE_METHODS[] = {
 static constexpr luaL_Reg SESSION_LOCK_METHODS[] = {
     {"unlock", protect<sessionLockUnlock>},
     {"on_finished", protect<sessionLockOnFinished>},
+    {"locked", protect<sessionLockLocked>},
+    {"on_locked", protect<sessionLockOnLocked>},
     {nullptr, nullptr},
 };
 
