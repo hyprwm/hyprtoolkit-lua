@@ -331,6 +331,19 @@ static int elementSetOpacity(lua_State* state) {
     return 0;
 }
 
+static int elementRefreshColors(lua_State* state) {
+    expectArguments(state, 1, 1);
+    checkElement(state, 1)->refreshColors();
+    return 0;
+}
+
+static int elementMeasure(lua_State* state) {
+    expectArguments(state, 1, 2);
+    const auto element = checkElement(state, 1);
+    pushVector(state, lua_gettop(state) == 2 ? element->measure(vector(state, 2)) : element->measure());
+    return 1;
+}
+
 static int elementForceReposition(lua_State* state) {
     expectArguments(state, 1, 1);
     checkElement(state, 1)->forceReposition();
@@ -589,6 +602,8 @@ static constexpr luaL_Reg ELEMENT_METHODS[] = {
     {"animate_opacity", protect<elementAnimateOpacity>},
     {"animate_geometry", protect<elementAnimateGeometry>},
     {"set_opacity", protect<elementSetOpacity>},
+    {"refresh_colors", protect<elementRefreshColors>},
+    {"measure", protect<elementMeasure>},
     {"force_reposition", protect<elementForceReposition>},
     {"rebuild", protect<elementRebuild>},
     {"set_text", protect<elementSetText>},

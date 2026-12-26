@@ -65,6 +65,9 @@ class CTestElement : public IElement {
     Hyprutils::Math::Vector2D size() override {
         return {4, 4};
     }
+    std::optional<Hyprutils::Math::Vector2D> preferredSize(const Hyprutils::Math::Vector2D& parent, bool) override {
+        return parent;
+    }
     void insertChild(SP<IElement> child, size_t index) override {
         m_insertedAt = index;
         IElement::insertChild(child, index);
@@ -543,6 +546,14 @@ static void elementMethods() {
     run(lua.state(), "assert(not pcall(function() parent:insert_child(child, 0) end))");
 
     run(lua.state(), "assert(child:visible()); child:set_visible(false); assert(child:visible() == false)");
+
+    run(lua.state(), R"(
+        local unconstrained = parent:measure()
+        local constrained = parent:measure(hyprtoolkit.vec2(7, 9))
+        assert(unconstrained.x == 0 and unconstrained.y == 0)
+        assert(constrained.x == 7 and constrained.y == 9)
+        child:refresh_colors()
+    )");
 }
 
 int main() {
