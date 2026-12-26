@@ -475,6 +475,10 @@ static void backendModifiers() {
     lua_setglobal(lua.state(), "backend");
 
     run(lua.state(), "assert(backend:current_modifiers() == hyprtoolkit.HT_MODIFIER_CTRL_SHIFT)");
+
+    run(lua.state(), "paletteChanges = 0; paletteConnection = backend:on_palette_changed(function() paletteChanges = paletteChanges + 1 end)");
+    backend->m_events.paletteChanged.emit();
+    run(lua.state(), "assert(paletteChanges == 1)");
 }
 
 static void repeatingTimers() {

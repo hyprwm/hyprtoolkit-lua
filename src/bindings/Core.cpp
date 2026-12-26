@@ -323,6 +323,18 @@ static int backendOnOutputAdded(lua_State* state) {
     return 1;
 }
 
+static int backendOnPaletteChanged(lua_State* state) {
+    expectArguments(state, 2, 2);
+    const auto backend = backendObject(state);
+    const auto cb      = callback(state, 2);
+    pushConnection(state, backend->m_events.paletteChanged.listen([cb] {
+        if (!cb->beginCall())
+            return;
+        cb->finishCall(0);
+    }));
+    return 1;
+}
+
 static int timerCancel(lua_State* state) {
     expectArguments(state, 1, 1);
     auto& handle = timerHandle(state, 1);
@@ -698,6 +710,7 @@ static constexpr luaL_Reg BACKEND_METHODS[] = {
     {"acquire_session_lock", protect<backendAcquireSessionLock>},
     {"current_modifiers", protect<backendCurrentModifiers>},
     {"on_output_added", protect<backendOnOutputAdded>},
+    {"on_palette_changed", protect<backendOnPaletteChanged>},
     {nullptr, nullptr},
 };
 
