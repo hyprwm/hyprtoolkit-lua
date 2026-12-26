@@ -347,6 +347,22 @@ static int setShowScrollbar(lua_State* state) {
     return applyTo<CScrollAreaBuilder>(state, "show_scrollbar", [&](auto& builder) { builder->showScrollbar(boolean(state, 2)); });
 }
 
+static int setOnScrolled(lua_State* state) {
+    return applyTo<CScrollAreaBuilder>(state, "on_scrolled", [&](auto& builder) {
+        const auto                                                                    luaCallback = callback(state, 2, true);
+        std::function<void(SP<CScrollAreaElement>, const Hyprutils::Math::Vector2D&)> function;
+        if (luaCallback)
+            function = [luaCallback](SP<CScrollAreaElement> element, const Hyprutils::Math::Vector2D& scroll) {
+                if (!luaCallback->beginCall())
+                    return;
+                pushElement(luaCallback->state(), element);
+                pushVector(luaCallback->state(), scroll);
+                luaCallback->finishCall(2);
+            };
+        builder->onScrolled(std::move(function));
+    });
+}
+
 static int setLabel(lua_State* state) {
     return applyTo<CSpinboxBuilder, CButtonBuilder, CCheckboxBuilder>(state, "label", [&](auto& builder) { builder->label(string(state, 2)); });
 }
@@ -572,6 +588,7 @@ static constexpr luaL_Reg BUILDER_METHODS[] = {
     {"scroll_y", protect<setScrollY>},
     {"block_user_scroll", protect<setBlockUserScroll>},
     {"show_scrollbar", protect<setShowScrollbar>},
+    {"on_scrolled", protect<setOnScrolled>},
     {"label", protect<setLabel>},
     {"items", protect<setItems>},
     {"current_item", protect<setCurrentItem>},
