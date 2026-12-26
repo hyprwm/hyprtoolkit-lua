@@ -595,6 +595,11 @@ static void elementMethods() {
         scroll:ensure_visible({x = 0, y = 10, w = 5, h = 5})
         assert(not pcall(function() scroll:ensure_visible("inner") end))
     )");
+
+    run(lua.state(), R"(
+        local ok, err = pcall(function() child:insert_text("x") end)
+        assert(not ok and err:find("must be a Textbox element", 1, true))
+    )");
 }
 
 int main() {

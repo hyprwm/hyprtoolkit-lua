@@ -556,6 +556,38 @@ static int textboxSelection(lua_State* state) {
     return 2;
 }
 
+static size_t byteOffset(lua_State* state, int index) {
+    const auto value = integer(state, index);
+    if (value < 0)
+        fail("argument " + std::to_string(index) + " must be a non-negative byte offset");
+    return sc<size_t>(value);
+}
+
+// byte offsets, like cursor_pos and selection
+static int textboxSetSelection(lua_State* state) {
+    expectArguments(state, 3, 3);
+    concreteElement<CTextboxElement>(state, 1, "Textbox")->setSelection(byteOffset(state, 2), byteOffset(state, 3));
+    return 0;
+}
+
+static int textboxSelectAll(lua_State* state) {
+    expectArguments(state, 1, 1);
+    concreteElement<CTextboxElement>(state, 1, "Textbox")->selectAll();
+    return 0;
+}
+
+static int textboxInsertText(lua_State* state) {
+    expectArguments(state, 2, 2);
+    concreteElement<CTextboxElement>(state, 1, "Textbox")->insertText(string(state, 2));
+    return 0;
+}
+
+static int textboxEraseBackwards(lua_State* state) {
+    expectArguments(state, 1, 1);
+    concreteElement<CTextboxElement>(state, 1, "Textbox")->eraseBackwards();
+    return 0;
+}
+
 static int textboxSetPassword(lua_State* state) {
     expectArguments(state, 2, 2);
     concreteElement<CTextboxElement>(state, 1, "Textbox")->setPassword(boolean(state, 2));
@@ -671,6 +703,10 @@ static constexpr luaL_Reg ELEMENT_METHODS[] = {
     {"current_text", protect<textboxCurrentText>},
     {"cursor_pos", protect<textboxCursorPos>},
     {"selection", protect<textboxSelection>},
+    {"set_selection", protect<textboxSetSelection>},
+    {"select_all", protect<textboxSelectAll>},
+    {"insert_text", protect<textboxInsertText>},
+    {"erase_backwards", protect<textboxEraseBackwards>},
     {"set_password", protect<textboxSetPassword>},
     {nullptr, nullptr},
 };
