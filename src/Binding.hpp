@@ -147,11 +147,13 @@ namespace Hyprtoolkit::Lua {
     };
 
     struct SBackend {
+        // empty unless owned, a borrowed host backend is resolved through the context
         SP<IBackend>                                 backend;
         std::vector<std::weak_ptr<SPendingCallback>> pendingCallbacks;
         std::shared_ptr<SPendingCallback>            logCallback;
         std::weak_ptr<SLuaContext>                   context;
         bool                                         active = true;
+        bool                                         owned  = true;
     };
 
     std::shared_ptr<SLuaContext>           context(lua_State* state);

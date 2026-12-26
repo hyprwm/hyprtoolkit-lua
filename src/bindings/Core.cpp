@@ -57,13 +57,18 @@ static SBackend& backendHandle(lua_State* state, bool requireActive = true) {
     if (requireActive)
         requireBackendActive(state);
     auto& handle = object<SBackend>(state, 1, MT_BACKEND);
-    if (requireActive && (!handle.active || !handle.backend))
+    if (requireActive && (!handle.active || (handle.owned && !handle.backend)))
         fail("backend has been destroyed");
     return handle;
 }
 
+// requireBackendActive() has already made sure a borrowed host backend is alive
+static SP<IBackend> backendObject(lua_State* state, const SBackend& handle) {
+    return handle.owned ? handle.backend : context(state)->hostBackend.lock();
+}
+
 static SP<IBackend> backendObject(lua_State* state) {
-    return backendHandle(state).backend;
+    return backendObject(state, backendHandle(state));
 }
 
 static std::chrono::milliseconds milliseconds(lua_State* state, int index) {
@@ -147,7 +152,7 @@ static int backendEnterLoop(lua_State* state) {
 static int backendAddTimer(lua_State* state) {
     expectArguments(state, 3, 4);
     auto&      handle  = backendHandle(state);
-    const auto backend = handle.backend;
+    const auto backend = backendObject(state, handle);
     const auto timeout = milliseconds(state, 2);
     const auto pending = std::make_shared<SPendingCallback>(SPendingCallback{.callback = callback(state, 3)});
     const bool force   = lua_gettop(state) == 4 ? boolean(state, 4) : false;
@@ -181,7 +186,7 @@ static int backendAddRepeatingTimer(lua_State* state) {
 
     // filled in once it exists, so the callback can hand Lua the timer it belongs to
     const auto self  = std::make_shared<WP<CRepeatingTimer>>();
-    auto       timer = handle.backend->addRepeatingTimer(interval, [pending, self] {
+    auto       timer = backendObject(state, handle)->addRepeatingTimer(interval, [pending, self] {
         const auto cb = pending->callback;
         if (!cb || !cb->beginCall())
             return;
@@ -199,7 +204,7 @@ static int backendAddIdle(lua_State* state) {
     expectArguments(state, 2, 2);
     auto&      handle  = backendHandle(state);
     const auto pending = std::make_shared<SPendingCallback>(SPendingCallback{.callback = callback(state, 2)});
-    handle.backend->addIdle([pending] {
+    backendObject(state, handle)->addIdle([pending] {
         const auto cb = pending->callback;
         if (cb && cb->beginCall())
             cb->finishCall(0);
@@ -216,7 +221,7 @@ static int backendAddFd(lua_State* state) {
     if (fd < 0)
         fail("argument 2 must be a non-negative file descriptor");
     const auto pending = std::make_shared<SPendingCallback>(SPendingCallback{.callback = callback(state, 3)});
-    handle.backend->addFd(fd, [pending] {
+    backendObject(state, handle)->addFd(fd, [pending] {
         const auto cb = pending->callback;
         if (cb && cb->beginCall())
             cb->finishCall(0);
@@ -239,14 +244,14 @@ static int backendSetLogFn(lua_State* state) {
     auto& handle = backendHandle(state);
 
     if (lua_isnil(state, 2)) {
-        handle.backend->setLogFn({});
+        backendObject(state, handle)->setLogFn({});
         releasePending(handle.logCallback);
         handle.logCallback.reset();
         return 0;
     }
 
     const auto pending = std::make_shared<SPendingCallback>(SPendingCallback{.callback = callback(state, 2)});
-    handle.backend->setLogFn([pending](eLogLevel level, const std::string& message) {
+    backendObject(state, handle)->setLogFn([pending](eLogLevel level, const std::string& message) {
         const auto cb = pending->callback;
         if (!cb || !cb->beginCall())
             return;
