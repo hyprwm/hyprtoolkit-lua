@@ -482,6 +482,36 @@ static int setSync(lua_State* state) {
     return applyTo<CImageBuilder>(state, "sync", [&](auto& builder) { builder->sync(boolean(state, 2)); });
 }
 
+static int setAnimate(lua_State* state) {
+    return applyTo<CImageBuilder>(state, "animate", [&](auto& builder) { builder->animate(boolean(state, 2)); });
+}
+
+static int setOnLoaded(lua_State* state) {
+    return applyTo<CImageBuilder>(state, "on_loaded", [&](auto& builder) {
+        const auto    luaCallback = callback(state, 2, true);
+        imageLoadedFn function;
+        if (luaCallback)
+            function = [luaCallback](SP<CImageElement> element, const SImageLoadEvent& event) {
+                if (!luaCallback->beginCall())
+                    return;
+
+                auto* state = luaCallback->state();
+                pushElement(state, element);
+                lua_createtable(state, 0, 2);
+                lua_pushboolean(state, event.success);
+                lua_setfield(state, -2, "success");
+
+                if (event.success) {
+                    pushVector(state, event.pixelSize);
+                    lua_setfield(state, -2, "pixel_size");
+                }
+
+                luaCallback->finishCall(2);
+            };
+        builder->onLoaded(std::move(function));
+    });
+}
+
 static int setLineThickness(lua_State* state) {
     return applyTo<CLineBuilder>(state, "thick", [&](auto& builder) { builder->thick(intNumber(state, 2)); });
 }
@@ -564,6 +594,8 @@ static constexpr luaL_Reg BUILDER_METHODS[] = {
     {"data", protect<setImageData>},
     {"fit_mode", protect<setFitMode>},
     {"sync", protect<setSync>},
+    {"animate", protect<setAnimate>},
+    {"on_loaded", protect<setOnLoaded>},
     {"thick", protect<setLineThickness>},
     {"points", protect<setLinePoints>},
     {"commence", protect<commence>},
