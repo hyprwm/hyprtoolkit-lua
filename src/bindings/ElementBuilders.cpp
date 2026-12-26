@@ -180,6 +180,10 @@ static int setFontSize(lua_State* state) {
     return applyTo<CTextBuilder, CButtonBuilder>(state, "font_size", [&](auto& builder) { builder->fontSize(fontSize(state, 2)); });
 }
 
+static int setMarkup(lua_State* state) {
+    return applyTo<CTextBuilder, CButtonBuilder, CCheckboxBuilder, CComboboxBuilder, CSpinboxBuilder>(state, "markup", [&](auto& builder) { builder->markup(boolean(state, 2)); });
+}
+
 static int setFontFamily(lua_State* state) {
     return applyTo<CTextBuilder, CButtonBuilder>(state, "font_family", [&](auto& builder) { builder->fontFamily(string(state, 2)); });
 }
@@ -468,6 +472,7 @@ static constexpr luaL_Reg BUILDER_METHODS[] = {
     {"color", protect<setColor>},
     {"a", protect<setAlpha>},
     {"font_size", protect<setFontSize>},
+    {"markup", protect<setMarkup>},
     {"font_family", protect<setFontFamily>},
     {"align", protect<setTextAlign>},
     {"text", protect<setText>},

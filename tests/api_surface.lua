@@ -138,6 +138,13 @@ assert(ht.RowLayoutBuilder.begin():gap(4):size(size))
 assert(ht.ImageBuilder.begin():path("image.svg"):a(0.5):fit_mode(ht.IMAGE_FIT_MODE_CONTAIN):sync(true):rounding(2):size(size))
 assert(ht.ImageBuilder.begin():data("\0PNG\0"))
 assert(ht.ColumnLayoutBuilder.begin():gap(4):size(size))
+
+for _, name in ipairs({"TextBuilder", "ButtonBuilder", "CheckboxBuilder", "ComboboxBuilder", "SpinboxBuilder"}) do
+    assert(ht[name].begin():markup(false), name .. ":markup")
+end
+assert(not pcall(function()
+    ht.RectangleBuilder.begin():markup(false)
+end))
 assert(ht.NullBuilder.begin():size(size))
 assert(ht.LineBuilder.begin():color(color):thick(2):points({ht.vec2(0, 0), ht.vec2(1, 1)}):size(size))
 
