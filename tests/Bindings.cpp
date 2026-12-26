@@ -554,6 +554,12 @@ static void elementMethods() {
         assert(constrained.x == 7 and constrained.y == 9)
         child:refresh_colors()
     )");
+
+    run(lua.state(), R"(
+        child:set_pointer_shape(hyprtoolkit.HT_POINTER_GRAB)
+        child:set_pointer_shape(nil)
+        assert(not pcall(function() child:set_pointer_shape(hyprtoolkit.HT_POINTER_PROGRESS + 1) end))
+    )");
 }
 
 int main() {

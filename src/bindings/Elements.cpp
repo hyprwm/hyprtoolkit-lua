@@ -255,6 +255,21 @@ static int elementSetMouseAxis(lua_State* state) {
     return 0;
 }
 
+static int elementSetPointerShape(lua_State* state) {
+    expectArguments(state, 2, 2);
+    const auto element = checkElement(state, 1);
+    if (lua_isnil(state, 2)) {
+        element->setPointerShape(std::nullopt);
+        return 0;
+    }
+
+    const auto shape = integer(state, 2);
+    if (shape < HT_POINTER_ARROW || shape > HT_POINTER_PROGRESS)
+        fail("argument 2 is not a valid pointer shape");
+    element->setPointerShape(sc<ePointerShape>(shape));
+    return 0;
+}
+
 static int elementSetReceivesTouch(lua_State* state) {
     expectArguments(state, 2, 2);
     checkElement(state, 1)->setReceivesTouch(boolean(state, 2));
@@ -591,6 +606,7 @@ static constexpr luaL_Reg ELEMENT_METHODS[] = {
     {"set_mouse_move", protect<elementSetMouseMove>},
     {"set_mouse_button", protect<elementSetMouseButton>},
     {"set_mouse_axis", protect<elementSetMouseAxis>},
+    {"set_pointer_shape", protect<elementSetPointerShape>},
     {"set_receives_touch", protect<elementSetReceivesTouch>},
     {"set_touch_down", protect<elementSetTouchCallback<&IElement::setTouchDown>>},
     {"set_touch_motion", protect<elementSetTouchCallback<&IElement::setTouchMotion>>},
