@@ -648,6 +648,10 @@ static void windowMethods() {
 
     run(lua.state(), "window:set_key_filter(nil)");
     check(!window->m_keyFilter, "nil clears the key filter");
+
+    run(lua.state(), "buttonConnection = window:on_mouse_button(function(button, down) lastButton = {button, down} end)");
+    window->m_events.mouseButton.emit(Input::MOUSE_BUTTON_RIGHT, true);
+    run(lua.state(), "assert(lastButton[1] == hyprtoolkit.MOUSE_BUTTON_RIGHT and lastButton[2] == true)");
 }
 
 int main() {

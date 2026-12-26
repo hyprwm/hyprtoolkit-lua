@@ -352,6 +352,20 @@ static int windowOnKeyboardKey(lua_State* state) {
     return 1;
 }
 
+static int windowOnMouseButton(lua_State* state) {
+    expectArguments(state, 2, 2);
+    const auto value = window(state, 1);
+    const auto cb    = callback(state, 2);
+    pushConnection(state, value->m_events.mouseButton.listen([cb](Input::eMouseButton button, bool down) {
+        if (!cb->beginCall())
+            return;
+        lua_pushinteger(cb->state(), button);
+        lua_pushboolean(cb->state(), down);
+        cb->finishCall(2);
+    }));
+    return 1;
+}
+
 static constexpr luaL_Reg WINDOW_BUILDER_METHODS[] = {
     {"type", protect<setWindowType>},
     {"app_title", protect<setAppTitle>},
@@ -401,6 +415,7 @@ static constexpr luaL_Reg WINDOW_METHODS[] = {
     {"on_popup_closed", protect<windowOnPopupClosed>},
     {"on_layer_closed", protect<windowOnLayerClosed>},
     {"on_keyboard_key", protect<windowOnKeyboardKey>},
+    {"on_mouse_button", protect<windowOnMouseButton>},
     {nullptr, nullptr},
 };
 
