@@ -71,22 +71,30 @@ use the fluent option names of their Hyprtoolkit C++ counterparts, e.g.
 - `ImageBuilder`, `NullBuilder`, `LineBuilder`, and `WindowBuilder`.
 
 Call `:commence()` to obtain an element or window. Elements expose the common
-layout, input, animation, child-management, and rebuild methods. Concrete
-element operations such as `set_text`, `set_state`, `set_value`, `set_scroll`,
-`set_current`, and `focus` validate the element type at runtime.
+layout, visibility, measuring, input, animation, child-management, and rebuild
+methods. Concrete element operations such as `set_text`, `set_state`,
+`set_value`, `set_scroll`, `ensure_visible`, `set_current`, and `focus`
+validate the element type at runtime.
+
+Mouse button callbacks receive `(button, down, pos, mod_mask, click_count)`,
+and axis callbacks `(axis, delta, value120, source)`. A window key filter set
+with `set_key_filter` consumes a key by returning `true`.
 
 Other entry points include:
 
-- `Backend.create()`, timers, idles, file-descriptor callbacks, logging,
-  outputs, system icons, palettes, and session locking;
+- `Backend.create()`, one-shot and repeating timers, idles, file-descriptor
+  callbacks, logging, outputs, system icons, palettes, and session locking;
 - `Palette.empty()` with `color`, `set_color`, `var`, and `set_var`;
 - `RadioGroup.create()`; passing `nil` to `set_selected` clears the selection;
+- `Markup.escape(text)` and `DesktopMethods.open_link(url)`, which returns
+  `true` or `nil` and an error;
 - connection objects returned by signals, with `connected()` and
   `disconnect()`.
 
-Spinbox and combobox indexes are one-based in Lua. Textbox cursor and selection
-positions are zero-based UTF-8 byte offsets, matching Hyprtoolkit; `-1` denotes
-no selection.
+Spinbox, combobox, and `insert_child` indexes are one-based in Lua. Textbox
+cursor and selection positions, including those passed to `set_selection`, are
+zero-based UTF-8 byte offsets, matching Hyprtoolkit; `-1` denotes no selection.
+Boxes are tables with `x`, `y`, `w`, and `h` fields.
 
 ## Callback and lifetime rules
 
@@ -98,7 +106,8 @@ no selection.
   disconnect signal callbacks which capture their own connection. Capturing an
   owning element or connection in its callback can otherwise create an
   ownership cycle.
-- Timers are one-shot. `cancel()` releases their Lua callback immediately.
+- `add_timer` timers fire once and `add_repeating_timer` timers fire until
+  cancelled. `cancel()` releases their Lua callback immediately.
 - Close windows and release backend-dependent resources before destroying the
   backend. Once destroyed, that backend cannot be recreated in the same Lua
   state and backend-dependent wrappers reject further method calls.
